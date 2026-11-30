@@ -25,7 +25,7 @@ export function isServerPath(path) {
 }
 
 /**
- * @param {{ skillsDir: string, github: object, store: MemoryUsageStore | NeonUsageStore, baseUrl?: string }} config
+ * @param {{ skillsDir: string, standardsDir: string, ref?: string, github: object, store: MemoryUsageStore | NeonUsageStore, baseUrl?: string }} config
  */
 export async function createSkillsHandler(config) {
   const skills = await loadSkills(config.skillsDir, {
@@ -38,7 +38,7 @@ export async function createSkillsHandler(config) {
     upstream: githubOAuthProvider(config.github),
     store: config.store,
     skills,
-    registerTools: async (server) => registerSkillTools(server, skills, config.skillsDir),
+    registerTools: async (server) => registerSkillTools(server, skills, config.skillsDir, config.standardsDir, config.ref),
     onRequest: (event) => config.store.recordRequest(event, servedSkillUris),
   });
 
@@ -76,7 +76,7 @@ export async function createSkillsHandler(config) {
 }
 
 /** Config from the environment; see server/README.md for the variables. */
-export function configFromEnv(skillsDir, env = process.env) {
+export function configFromEnv(skillsDir, standardsDir, env = process.env) {
   const need = (key) => {
     const value = env[key]?.trim();
     if (!value) throw new Error(`${key} is required`);
@@ -84,6 +84,9 @@ export function configFromEnv(skillsDir, env = process.env) {
   };
   return {
     skillsDir,
+    standardsDir,
+    // The published commit install_skill pins: STANDARDS_REF (the build sets it on Vercel), else VERCEL_GIT_COMMIT_SHA.
+    ref: [env.STANDARDS_REF, env.VERCEL_GIT_COMMIT_SHA].map((v) => v?.trim()).find((v) => /^[0-9a-f]{40}$/.test(v ?? "")),
     store: env.DATABASE_URL ? new NeonUsageStore(env.DATABASE_URL) : new MemoryUsageStore(),
     baseUrl: env.BASE_URL?.trim() || undefined,
     github: {

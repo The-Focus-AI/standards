@@ -20,6 +20,22 @@ protocol `2026-07-28` with the 2025 fallback).
   returns `SKILL.md` or a supporting file listed in that skill's manifest. Usage rows
   record them as `tools/call:list_skills` and `tools/call:read_skill`; reading a served
   skill's `SKILL.md` counts as a load either way. Failed reads never count.
+- **Repository files skills reference:** skills are written to run inside a clone of
+  this repository and point at paths such as `handbook/project-setup.md` or
+  `scripts/setup-default-project.sh`. `read_standard({ path })` serves those files
+  from the same commit, limited to the allowlist in `src/standards.mjs` (text files
+  under `handbook/`, `recipes/`, `evidence/`, `templates/`, `scripts/`, `docs/`,
+  `.github/workflows/`, and named root files). The build also publishes them as
+  static files at `https://standards.thefocus.ai/<path>`. Skill files themselves are
+  served only over MCP, so their loads stay signed in and recorded.
+- **Installing a skill:** `install_skill({ skill, agent? })` returns the `skills add`
+  command that installs the skill into the caller's project, pinned to the full commit
+  SHA this deployment serves, so `skills-lock.json` records it like any other locked
+  skill. The server cannot write to the caller's disk; the agent runs the command. The
+  call is recorded as `tools/call:install_skill` with URI `install:<skill>`. Later use
+  of an installed skill reads local files and is not recorded. The commit comes from
+  `STANDARDS_REF`; the Vercel build sets it to the commit it built. Without it the
+  tool answers with an error instead of an unpinned command.
 
 ## Run and test
 
@@ -55,6 +71,7 @@ cannot run the server. Moving it needs owner approval and these steps:
    | `GITHUB_CLIENT_SECRET` | yes | OAuth App client secret |
    | `DATABASE_URL` | yes in production | Neon pooled connection string |
    | `BASE_URL` | recommended | `https://standards.thefocus.ai` |
+   | `STANDARDS_REF` | no | Overrides the built commit `install_skill` pins; must be a published full SHA |
 
 4. Replace `pages.yml` with a workflow that runs the same validators, then
    `mise run server:build` and `vercel deploy --prebuilt --prod` from `main`.

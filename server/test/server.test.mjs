@@ -14,7 +14,8 @@ import { SkillsClient } from "@modelcontextprotocol/client/ext/skills";
 import { createSkillsHandler, isServerPath } from "../src/app.mjs";
 import { MemoryUsageStore } from "../src/usage.mjs";
 
-const skillsDir = fileURLToPath(new URL("../../skills", import.meta.url));
+const repoDir = fileURLToPath(new URL("../..", import.meta.url));
+const skillsDir = `${repoDir}/skills`;
 const listen = (server) =>
   new Promise((resolve) => server.listen(0, "127.0.0.1", () => resolve(`http://127.0.0.1:${server.address().port}`)));
 
@@ -50,6 +51,7 @@ const github = createServer(async (req, res) => {
   }
 });
 
+const REF = "0123456789abcdef0123456789abcdef01234567";
 let githubUrl;
 let serverUrl;
 let store;
@@ -60,6 +62,8 @@ before(async () => {
   store = new MemoryUsageStore();
   const handler = await createSkillsHandler({
     skillsDir,
+    standardsDir: repoDir,
+    ref: REF,
     store,
     github: { clientId: "test-client", clientSecret: "test-secret", webBase: githubUrl, apiBase: githubUrl },
   });
@@ -206,7 +210,7 @@ test("hosts without the Skills extension list and read skills through fallback t
   };
   try {
     const { tools } = await client.listTools();
-    assert.deepEqual(tools.map((t) => t.name).sort(), ["list_skills", "read_skill"]);
+    assert.deepEqual(tools.map((t) => t.name).sort(), ["install_skill", "list_skills", "read_skill", "read_standard"]);
 
     const list = await call("list_skills", {});
     assert.match(list.text, /^- setup-project: /m);
@@ -215,6 +219,7 @@ test("hosts without the Skills extension list and read skills through fallback t
     const skillMd = await call("read_skill", { skill: "setup-project" });
     assert.ok(skillMd.text.includes(await readFile(`${skillsDir}/setup-project/SKILL.md`, "utf8")));
     assert.match(skillMd.text, /uri="skill:\/\/setup-project\/SKILL\.md"/);
+    assert.match(skillMd.text, /read them with read_standard\(\{ path \}\)/);
 
     const reference = await call("read_skill", { skill: "focus-ai-brand", path: "references/checklist.md" });
     assert.ok(reference.text.includes(await readFile(`${skillsDir}/focus-ai-brand/references/checklist.md`, "utf8")));
@@ -245,6 +250,82 @@ test("hosts without the Skills extension list and read skills through fallback t
       ["tools/call:read_skill", "skill://focus-ai-brand/../../server/package.json", false],
       ["tools/call:read_skill", "skill://focus-ai-brand/etc/passwd", false],
       ["tools/call:read_skill", "skill://focus-ai-brand/references/missing.md", false],
+    ],
+  );
+});
+
+test("read_standard serves the repository files skills reference, and nothing else", async () => {
+  const before = (await store.usage()).length;
+  const client = await connect((await signIn()).access_token);
+  const read = async (path) => {
+    const result = await client.callTool({ name: "read_standard", arguments: { path } });
+    return { text: result.content.map((c) => c.text).join(""), isError: result.isError === true };
+  };
+  try {
+    // setup-project references all three; the read must be the file at this commit.
+    for (const path of ["handbook/project-setup.md", "scripts/setup-default-project.sh", "templates/default-project/AGENTS.md", "./skills-lock.json"]) {
+      const file = await read(path);
+      assert.ok(!file.isError, path);
+      assert.ok(file.text.includes(await readFile(`${repoDir}/${path}`, "utf8")), path);
+    }
+    for (const path of [
+      ".env.local",
+      "handbook/../.env.local",
+      "../standards/handbook/work.md",
+      "/etc/passwd",
+      "server/package.json",
+      "scripts/assets/fonts/courier-prime-latin-400-normal.woff2",
+      "handbook/no-such-page.md",
+    ]) {
+      const refused = await read(path);
+      assert.ok(refused.isError, path);
+      assert.match(refused.text, /is not a file of The-Focus-AI\/standards that this server serves/, path);
+    }
+  } finally {
+    await client.close();
+  }
+
+  const rows = (await store.usage()).slice(before).filter((u) => u.method === "tools/call:read_standard");
+  assert.equal(rows.length, 11);
+  assert.equal(rows[0].uri, "standards:handbook/project-setup.md");
+  assert.ok(rows.every((u) => !u.skill_load));
+});
+
+test("install_skill returns a skills CLI command pinned to the served commit", async () => {
+  const before = (await store.usage()).length;
+  const client = await connect((await signIn()).access_token);
+  const install = async (args) => {
+    const result = await client.callTool({ name: "install_skill", arguments: args });
+    return { text: result.content.map((c) => c.text).join(""), isError: result.isError === true };
+  };
+  try {
+    const pi = await install({ skill: "setup-project", agent: "pi" });
+    assert.ok(!pi.isError);
+    assert.ok(
+      pi.text.includes(
+        `npx -y skills@1.7.4 add https://github.com/The-Focus-AI/standards/tree/${REF}/skills --skill setup-project --agent pi -y`,
+      ),
+    );
+    assert.ok(!pi.text.includes("<agent>"));
+
+    const unnamed = await install({ skill: "focus-ai-brand" });
+    assert.match(unnamed.text, /--skill focus-ai-brand --agent <agent> -y/);
+    assert.match(unnamed.text, /Replace <agent>/);
+
+    const unknown = await install({ skill: "no-such-skill" });
+    assert.ok(unknown.isError);
+    assert.match(unknown.text, /Available: .*setup-project/);
+  } finally {
+    await client.close();
+  }
+
+  const rows = (await store.usage()).slice(before).filter((u) => u.method === "tools/call:install_skill");
+  assert.deepEqual(
+    rows.map((u) => [u.uri, u.skill_load, u.github_id]),
+    [
+      ["install:setup-project", false, "4242"],
+      ["install:focus-ai-brand", false, "4242"],
+      ["install:no-such-skill", false, "4242"],
     ],
   );
 });
