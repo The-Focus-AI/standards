@@ -28,6 +28,13 @@ protocol `2026-07-28` with the 2025 fallback).
   `.github/workflows/`, and named root files). The build also publishes them as
   static files at `https://standards.thefocus.ai/<path>`. Skill files themselves are
   served only over MCP, so their loads stay signed in and recorded.
+  `read_skill` and `read_standard` begin with a note that lists the standards files
+  the text names (paths under `handbook/`, `recipes/`, `evidence/`, `templates/`, and
+  `scripts/`, plus every file under a named directory such as
+  `templates/default-project`) and tells the model to read them with `read_standard`
+  or over HTTP instead of searching the filesystem for a clone. When a script is
+  named, the files it reads are listed too, with a `curl` loop that downloads them all
+  into a temporary directory in their repository layout so the script runs from there.
 - **Installing a skill:** `install_skill({ skill, agent? })` returns the `skills add`
   command that installs the skill into the caller's project, pinned to the full commit
   SHA this deployment serves, so `skills-lock.json` records it like any other locked

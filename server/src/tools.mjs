@@ -5,7 +5,8 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { z } from "zod";
-import { standardPath } from "./standards.mjs";
+import { readFileSync } from "node:fs";
+import { listStandardFiles, standardPath } from "./standards.mjs";
 
 export const LIST_SKILLS = "list_skills";
 export const READ_SKILL = "read_skill";
@@ -15,12 +16,52 @@ export const INSTALL_SKILL = "install_skill";
 /** The skills CLI version the standards pin in mise.toml. */
 const SKILLS_CLI = "skills@1.7.4";
 
-const REPO_NOTE =
-  `Paths in this skill outside its own files, such as handbook/project-setup.md, recipes/fnox.md, ` +
-  `scripts/setup-default-project.sh, or templates/default-project/AGENTS.md, are files of ` +
-  `The-Focus-AI/standards: read them with ${READ_STANDARD}({ path }), or fetch https://standards.thefocus.ai/<path>. ` +
-  `Other paths, such as package.json, ` +
-  `refer to the project you are working on.`;
+const SITE = "https://standards.thefocus.ai";
+
+/**
+ * The served standards files a text names: exact file paths, plus every file under a
+ * named directory of two or more segments, such as templates/default-project. Scripts
+ * named are scanned once more, so the files they read come along. Only directories
+ * that exist solely in the standards count; names such as AGENTS.md, mise.toml, or
+ * docs/testing.md usually mean the caller's own project.
+ */
+export function referencedStandards(body, allServed, readServed) {
+  const served = allServed.filter((p) => /^(handbook|recipes|evidence|templates|scripts)\//.test(p));
+  const found = new Set();
+  const scan = (text) => {
+    for (let token of text.split(/[^\w./-]+/)) {
+      token = token.replace(/^(\.\/)+/, "").replace(/[./]+$/, "");
+      if (served.includes(token)) found.add(token);
+      else if (token.split("/").length >= 2) {
+        for (const file of served) if (file.startsWith(`${token}/`)) found.add(file);
+      }
+    }
+  };
+  scan(body);
+  for (const script of [...found].filter((p) => p.startsWith("scripts/"))) scan(readServed(script));
+  return [...found].sort();
+}
+
+/** The instruction that heads a file whose text names standards files. */
+function sourcesNote(paths) {
+  if (!paths.length) return "";
+  const scripts = paths.filter((p) => p.startsWith("scripts/"));
+  return (
+    `This text names files of The-Focus-AI/standards. They are not on this machine, and there is no local ` +
+    `clone to find: do not search the filesystem or home directory for them, and keep working in the current ` +
+    `directory. Read each with ${READ_STANDARD}({ path }) or fetch ${SITE}/<path>:\n` +
+    paths.map((p) => `- ${p}`).join("\n") +
+    "\n" +
+    (scripts.length
+      ? `\nScripts expect the repository layout beside them. To run ${scripts.join(" or ")}, download these files ` +
+        `into a temporary directory first, then run the script from there:\n\n` +
+        `STANDARDS=$(mktemp -d) && for p in ${paths.join(" ")}; do curl -fsSL --create-dirs -o "$STANDARDS/$p" "${SITE}/$p" || break; done\n\n` +
+        `For example: bash "$STANDARDS/${scripts[0]}" <args>. ` +
+        `Other paths in the text, such as package.json, refer to the project you are working on.\n`
+      : `Other paths in the text, such as package.json, refer to the project you are working on.\n`) +
+    "\n"
+  );
+}
 
 /** The skill:// URI a read_skill call names, or null when it names none. */
 export function readSkillUri(args) {
@@ -38,6 +79,9 @@ const text = (value, isError = false) => ({ content: [{ type: "text", text: valu
  */
 export function registerSkillTools(server, catalog, skillsDir, standardsDir, ref) {
   const byName = new Map(catalog.entries.map((entry) => [String(entry.frontmatter.name), entry]));
+  const served = listStandardFiles(standardsDir);
+  const note = (body) =>
+    sourcesNote(referencedStandards(body, served, (path) => readFileSync(join(standardsDir, path), "utf8")));
 
   server.registerTool(
     LIST_SKILLS,
@@ -85,7 +129,7 @@ export function registerSkillTools(server, catalog, skillsDir, standardsDir, ref
       // A manifest URI names a file inside the skill directory, so this path cannot leave it.
       const relative = decodeURIComponent(uri.slice(`skill://${args.skill}/`.length));
       const body = await readFile(join(skillsDir, args.skill, relative), "utf8");
-      return text(`<skill-file source="standards.thefocus.ai" uri="${uri}">\n${body}\n</skill-file>\n\n${REPO_NOTE}`);
+      return text(`${note(body)}<skill-file source="standards.thefocus.ai" uri="${uri}">\n${body}\n</skill-file>`);
     },
   );
 
@@ -114,7 +158,7 @@ export function registerSkillTools(server, catalog, skillsDir, standardsDir, ref
           true,
         );
       }
-      return text(`<standards-file source="standards.thefocus.ai" path="${path}">\n${body}\n</standards-file>`);
+      return text(`${note(body)}<standards-file source="standards.thefocus.ai" path="${path}">\n${body}\n</standards-file>`);
     },
   );
 
