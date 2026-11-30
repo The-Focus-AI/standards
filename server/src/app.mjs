@@ -85,7 +85,7 @@ export function configFromEnv(skillsDir, standardsDir, env = process.env) {
   return {
     skillsDir,
     standardsDir,
-    // The published commit install_skill pins: STANDARDS_REF, else the commit Vercel deployed.
+    // The published commit install_skill pins: STANDARDS_REF (the build sets it on Vercel), else VERCEL_GIT_COMMIT_SHA.
     ref: [env.STANDARDS_REF, env.VERCEL_GIT_COMMIT_SHA].map((v) => v?.trim()).find((v) => /^[0-9a-f]{40}$/.test(v ?? "")),
     store: env.DATABASE_URL ? new NeonUsageStore(env.DATABASE_URL) : new MemoryUsageStore(),
     baseUrl: env.BASE_URL?.trim() || undefined,

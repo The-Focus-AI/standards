@@ -22,6 +22,19 @@ const fn = join(out, "functions/_skills-server.func");
 
 execFileSync(process.execPath, [join(repo, "scripts/build-handbook.mjs")], { cwd: repo, stdio: "inherit" });
 
+// The commit install_skill pins. Vercel sets VERCEL_GIT_COMMIT_SHA for Git builds;
+// a local build uses HEAD, which must be pushed before anyone installs from it.
+const ref =
+  process.env.VERCEL_GIT_COMMIT_SHA ||
+  (() => {
+    try {
+      return execFileSync("git", ["rev-parse", "HEAD"], { cwd: repo, encoding: "utf8" }).trim();
+    } catch {
+      return "";
+    }
+  })();
+console.log(`[build-vercel] install_skill pins ${ref || "no commit (install_skill will refuse)"}`);
+
 await rm(out, { recursive: true, force: true });
 await mkdir(fn, { recursive: true });
 await cp(join(repo, "out/handbook"), join(out, "static"), { recursive: true });
@@ -37,6 +50,7 @@ await build({
   // pi-a2a (pulled in by the umwelten root entry) imports the pi coding agent
   // dynamically, as an optional peer. The skills server never reaches it.
   external: ["@earendil-works/pi-coding-agent"],
+  define: { __STANDARDS_REF__: JSON.stringify(ref) },
   banner: { js: "import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);" },
 });
 await cp(join(repo, "skills"), join(fn, "skills"), { recursive: true, filter: (src) => !src.endsWith("VENDORED.md") });
