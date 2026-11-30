@@ -1,0 +1,22 @@
+{
+  "name": "focus-skills-server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Serves this repository's skills/ over the MCP Skills extension behind GitHub sign-in, recording usage",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "node src/local.mjs",
+    "test": "node --test test/*.test.mjs",
+    "build": "node scripts/build-vercel.mjs"
+  },
+  "dependencies": {
+    "umwelten": "0.7.2"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "2.4.0",
+    "esbuild": "0.28.1"
+  }
+}

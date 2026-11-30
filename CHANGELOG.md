@@ -8,6 +8,15 @@ Subscribe via [the RSS feed](https://standards.thefocus.ai/feed.xml) to consume 
 entries in Focus.AI Labs or any feed reader. Formatting, typo, and lint-only commits
 are omitted.
 
+## 2026-11-30 — Skills MCP server for standards.thefocus.ai
+
+Added `server/`, which serves the owned skills over the MCP Skills extension behind
+GitHub sign-in and records each user's email and skill loads. It builds the
+handbook and the server into one Vercel output. It is not deployed: the site stays
+on GitHub Pages until the owner approves the move.
+
+- [Install and maintain skills](handbook/skills.md#serve-owned-skills-over-mcp)
+
 ## 2026-11-15 — Unified update prompt, raw Markdown endpoints, and company 1Password vault enforcement
 
 Unified the copyable update-project prompt card and JavaScript copy buttons across

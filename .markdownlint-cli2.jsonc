@@ -13,7 +13,8 @@
   "ignores": [
     ".firecrawl/**",
     ".amp/**",
-    "node_modules/**",
+    "**/node_modules/**",
+    ".vercel/**",
     ".pi/**",
     ".agents/skills/**",
     "out/**",
