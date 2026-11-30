@@ -18,6 +18,8 @@ extension, such as pi and Claude Code, read the same skills through the
 `list_skills` and `read_skill` tools. Repository files that skills reference, such
 as `scripts/setup-default-project.sh` and `templates/default-project/`, are served
 through `read_standard` and published statically beside the handbook.
+`install_skill` returns the `skills add` command, pinned to the deployed commit,
+that installs a skill into the caller's project and its `skills-lock.json`.
 
 - [Install and maintain skills](handbook/skills.md#serve-owned-skills-over-mcp)
 

@@ -28,6 +28,14 @@ protocol `2026-07-28` with the 2025 fallback).
   `.github/workflows/`, and named root files). The build also publishes them as
   static files at `https://standards.thefocus.ai/<path>`. Skill files themselves are
   served only over MCP, so their loads stay signed in and recorded.
+- **Installing a skill:** `install_skill({ skill, agent? })` returns the `skills add`
+  command that installs the skill into the caller's project, pinned to the full commit
+  SHA this deployment serves, so `skills-lock.json` records it like any other locked
+  skill. The server cannot write to the caller's disk; the agent runs the command. The
+  call is recorded as `tools/call:install_skill` with URI `install:<skill>`. Later use
+  of an installed skill reads local files and is not recorded. The commit comes from
+  `STANDARDS_REF`, else Vercel's `VERCEL_GIT_COMMIT_SHA`; without either the tool
+  answers with an error instead of an unpinned command.
 
 ## Run and test
 
@@ -63,6 +71,7 @@ cannot run the server. Moving it needs owner approval and these steps:
    | `GITHUB_CLIENT_SECRET` | yes | OAuth App client secret |
    | `DATABASE_URL` | yes in production | Neon pooled connection string |
    | `BASE_URL` | recommended | `https://standards.thefocus.ai` |
+   | `STANDARDS_REF` | no | Published full commit SHA for `install_skill`; Vercel provides `VERCEL_GIT_COMMIT_SHA` |
 
 4. Replace `pages.yml` with a workflow that runs the same validators, then
    `mise run server:build` and `vercel deploy --prebuilt --prod` from `main`.

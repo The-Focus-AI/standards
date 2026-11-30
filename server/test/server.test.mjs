@@ -51,6 +51,7 @@ const github = createServer(async (req, res) => {
   }
 });
 
+const REF = "0123456789abcdef0123456789abcdef01234567";
 let githubUrl;
 let serverUrl;
 let store;
@@ -62,6 +63,7 @@ before(async () => {
   const handler = await createSkillsHandler({
     skillsDir,
     standardsDir: repoDir,
+    ref: REF,
     store,
     github: { clientId: "test-client", clientSecret: "test-secret", webBase: githubUrl, apiBase: githubUrl },
   });
@@ -208,7 +210,7 @@ test("hosts without the Skills extension list and read skills through fallback t
   };
   try {
     const { tools } = await client.listTools();
-    assert.deepEqual(tools.map((t) => t.name).sort(), ["list_skills", "read_skill", "read_standard"]);
+    assert.deepEqual(tools.map((t) => t.name).sort(), ["install_skill", "list_skills", "read_skill", "read_standard"]);
 
     const list = await call("list_skills", {});
     assert.match(list.text, /^- setup-project: /m);
@@ -287,4 +289,43 @@ test("read_standard serves the repository files skills reference, and nothing el
   assert.equal(rows.length, 11);
   assert.equal(rows[0].uri, "standards:handbook/project-setup.md");
   assert.ok(rows.every((u) => !u.skill_load));
+});
+
+test("install_skill returns a skills CLI command pinned to the served commit", async () => {
+  const before = (await store.usage()).length;
+  const client = await connect((await signIn()).access_token);
+  const install = async (args) => {
+    const result = await client.callTool({ name: "install_skill", arguments: args });
+    return { text: result.content.map((c) => c.text).join(""), isError: result.isError === true };
+  };
+  try {
+    const pi = await install({ skill: "setup-project", agent: "pi" });
+    assert.ok(!pi.isError);
+    assert.ok(
+      pi.text.includes(
+        `npx -y skills@1.7.4 add https://github.com/The-Focus-AI/standards/tree/${REF}/skills --skill setup-project --agent pi -y`,
+      ),
+    );
+    assert.ok(!pi.text.includes("<agent>"));
+
+    const unnamed = await install({ skill: "focus-ai-brand" });
+    assert.match(unnamed.text, /--skill focus-ai-brand --agent <agent> -y/);
+    assert.match(unnamed.text, /Replace <agent>/);
+
+    const unknown = await install({ skill: "no-such-skill" });
+    assert.ok(unknown.isError);
+    assert.match(unknown.text, /Available: .*setup-project/);
+  } finally {
+    await client.close();
+  }
+
+  const rows = (await store.usage()).slice(before).filter((u) => u.method === "tools/call:install_skill");
+  assert.deepEqual(
+    rows.map((u) => [u.uri, u.skill_load, u.github_id]),
+    [
+      ["install:setup-project", false, "4242"],
+      ["install:focus-ai-brand", false, "4242"],
+      ["install:no-such-skill", false, "4242"],
+    ],
+  );
 });
