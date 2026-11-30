@@ -219,9 +219,18 @@ test("hosts without the Skills extension list and read skills through fallback t
     const skillMd = await call("read_skill", { skill: "setup-project" });
     assert.ok(skillMd.text.includes(await readFile(`${skillsDir}/setup-project/SKILL.md`, "utf8")));
     assert.match(skillMd.text, /uri="skill:\/\/setup-project\/SKILL\.md"/);
-    assert.match(skillMd.text, /read them with read_standard\(\{ path \}\)/);
+    // Repository files the skill names are listed first, with how to reach them; a
+    // script brings the template files it copies, and the user's own paths stay out.
+    const [note] = skillMd.text.split("<skill-file");
+    assert.match(note, /do not search the filesystem/);
+    for (const path of ["handbook/project-setup.md", "scripts/setup-default-project.sh", "templates/default-project/mise.toml"]) {
+      assert.ok(note.includes(`- ${path}\n`), path);
+    }
+    assert.ok(!/^- (AGENTS\.md|mise\.toml|docs\/testing\.md)$/m.test(note));
+    assert.match(note, /for p in .*templates\/default-project\/\.pi\/settings\.json.*curl -fsSL --create-dirs -o "\$STANDARDS\/\$p" "https:\/\/standards\.thefocus\.ai\/\$p"/);
 
     const reference = await call("read_skill", { skill: "focus-ai-brand", path: "references/checklist.md" });
+    assert.ok(reference.text.startsWith("<skill-file"), "no note when no standards file is named");
     assert.ok(reference.text.includes(await readFile(`${skillsDir}/focus-ai-brand/references/checklist.md`, "utf8")));
 
     const unknown = await call("read_skill", { skill: "no-such-skill" });
