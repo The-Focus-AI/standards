@@ -75,6 +75,16 @@ skills use "https://github.com/cursor/plugins/tree/$PSTACK_REF/pstack/skills" --
 at the same revision. Cursor-specific plugins, agents, and Bugbot/Automations
 remain separate dependencies; skip unsupported steps explicitly in other hosts.
 
+## Serve owned skills over MCP
+
+`standards.thefocus.ai/mcp` is intended to serve the owned `skills/` through the
+MCP Skills extension, so hosts such as VS Code and Claude can discover and load them
+without installing files. People sign in with GitHub, and the server records
+who loaded which skill. It serves the same commit as the site; external skills
+in the lock are not republished. The [server README](../server/README.md) covers
+running, testing, and the deployment steps, which need owner approval.
+This is a proposal: the site is still on GitHub Pages and the server is not deployed.
+
 ## Maintain an owned skill
 
 Keep `skills/<name>/SKILL.md` with matching kebab-case name and a description that

@@ -1,0 +1,136 @@
+// Usage tracking: who signed in, and one row per MCP request. A `resources/read`
+// of a `SKILL.md` counts as a skill load.
+//
+// Both stores extend an mcp-serve OAuth store, so OAuth state and usage live
+// together: MemoryUsageStore for local runs and tests, NeonUsageStore in production.
+
+import { MemoryStore, NeonStore } from "umwelten";
+
+/** What one mcp-serve request event becomes in the usage table. */
+export function usageRow(event, at = new Date()) {
+  const uri = typeof event.params?.uri === "string" ? event.params.uri : null;
+  return {
+    github_id: event.userId,
+    oauth_client_id: event.oauthClientId,
+    client_name: event.clientInfo?.name ?? null,
+    client_version: event.clientInfo?.version ?? null,
+    method: event.method,
+    uri,
+    skill_load: event.method === "resources/read" && uri !== null && /\/SKILL\.md$/.test(uri),
+    at,
+  };
+}
+
+const profileOf = (tokens) => tokens.extra?.github;
+
+export class MemoryUsageStore extends MemoryStore {
+  #users = new Map();
+  #usage = [];
+  #clientInfo = new Map();
+
+  async upsertUpstreamTokens(userId, tokens) {
+    await super.upsertUpstreamTokens(userId, tokens);
+    const profile = profileOf(tokens);
+    if (!profile) return;
+    const now = new Date();
+    this.#users.set(userId, {
+      github_id: userId,
+      login: profile.login,
+      email: profile.email,
+      first_seen: this.#users.get(userId)?.first_seen ?? now,
+      last_seen: now,
+    });
+  }
+
+  async recordRequest(event) {
+    const row = usageRow(event);
+    // 2025-era clients name themselves only in `initialize`; carry that forward per OAuth client.
+    if (row.client_name) this.#clientInfo.set(row.oauth_client_id, { client_name: row.client_name, client_version: row.client_version });
+    else Object.assign(row, this.#clientInfo.get(row.oauth_client_id));
+    this.#usage.push(row);
+    const user = this.#users.get(event.userId);
+    if (user) user.last_seen = row.at;
+  }
+
+  async users() {
+    return [...this.#users.values()];
+  }
+
+  async usage() {
+    return [...this.#usage];
+  }
+}
+
+export class NeonUsageStore extends NeonStore {
+  async setupTables() {
+    await super.setupTables();
+    await this.sql`
+      CREATE TABLE IF NOT EXISTS skill_users (
+        github_id TEXT PRIMARY KEY,
+        login TEXT NOT NULL,
+        email TEXT,
+        first_seen TIMESTAMPTZ NOT NULL DEFAULT now(),
+        last_seen TIMESTAMPTZ NOT NULL DEFAULT now()
+      )
+    `;
+    await this.sql`
+      CREATE TABLE IF NOT EXISTS skill_usage (
+        id BIGSERIAL PRIMARY KEY,
+        github_id TEXT NOT NULL,
+        oauth_client_id TEXT NOT NULL,
+        client_name TEXT,
+        client_version TEXT,
+        method TEXT NOT NULL,
+        uri TEXT,
+        skill_load BOOLEAN NOT NULL DEFAULT false,
+        at TIMESTAMPTZ NOT NULL DEFAULT now()
+      )
+    `;
+    await this.sql`CREATE INDEX IF NOT EXISTS skill_usage_client ON skill_usage (oauth_client_id, id)`;
+    await this.sql`CREATE INDEX IF NOT EXISTS skill_usage_user_at ON skill_usage (github_id, at)`;
+    await this.sql`CREATE INDEX IF NOT EXISTS skill_usage_loads ON skill_usage (uri, at) WHERE skill_load`;
+  }
+
+  async upsertUpstreamTokens(userId, tokens) {
+    await super.upsertUpstreamTokens(userId, tokens);
+    const profile = profileOf(tokens);
+    if (!profile) return;
+    await this.sql`
+      INSERT INTO skill_users (github_id, login, email)
+      VALUES (${userId}, ${profile.login}, ${profile.email})
+      ON CONFLICT (github_id) DO UPDATE SET
+        login = EXCLUDED.login, email = EXCLUDED.email, last_seen = now()
+    `;
+  }
+
+  async recordRequest(event) {
+    const r = usageRow(event);
+    // 2025-era clients name themselves only in `initialize`: fall back to the
+    // last name this OAuth client gave.
+    await this.sql`
+      INSERT INTO skill_usage (github_id, oauth_client_id, client_name, client_version, method, uri, skill_load, at)
+      SELECT ${r.github_id}, ${r.oauth_client_id},
+        COALESCE(${r.client_name}::text, prev.client_name),
+        CASE WHEN ${r.client_name}::text IS NULL THEN prev.client_version ELSE ${r.client_version}::text END,
+        ${r.method}, ${r.uri}, ${r.skill_load}, ${r.at.toISOString()}
+      FROM (SELECT NULL) AS one
+      LEFT JOIN LATERAL (
+        SELECT client_name, client_version FROM skill_usage
+        WHERE oauth_client_id = ${r.oauth_client_id} AND client_name IS NOT NULL
+        ORDER BY id DESC LIMIT 1
+      ) prev ON true
+    `;
+    await this.sql`UPDATE skill_users SET last_seen = ${r.at.toISOString()} WHERE github_id = ${r.github_id}`;
+  }
+
+  async users() {
+    return this.sql`SELECT * FROM skill_users ORDER BY first_seen`;
+  }
+
+  async usage() {
+    return this.sql`
+      SELECT github_id, oauth_client_id, client_name, client_version, method, uri, skill_load, at
+      FROM skill_usage ORDER BY id
+    `;
+  }
+}

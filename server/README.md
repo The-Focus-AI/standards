@@ -1,0 +1,60 @@
+# Focus skills MCP server
+
+Serves this repository's owned `skills/` over the MCP Skills extension
+(`io.modelcontextprotocol/skills`) from `standards.thefocus.ai/mcp`, behind GitHub
+sign-in, and records who uses which skill. It is built on
+[`umwelten`](https://www.npmjs.com/package/umwelten)'s `mcp-serve` (MCP SDK 2.4,
+protocol `2026-07-28` with the 2025 fallback).
+
+- **Skills:** the `skills/` directory of the same commit as the handbook, loaded with
+  `loadSkills`. Externally pinned skills in `skills-lock.json` are not served.
+  A deploy is how a skill change ships; hosts see new digests and ask again.
+- **Sign-in:** OAuth 2.1 (DCR and PKCE) chained to a GitHub OAuth App with the
+  `user:email` scope. Anyone with a GitHub account can sign in. The user id is the
+  numeric GitHub id; the login and the primary verified email are stored beside it.
+- **Usage:** `skill_users` (GitHub id, login, email, first and last seen) and
+  `skill_usage` (one row per MCP request: user, OAuth client, client name and
+  version, method, URI, `skill_load`, time). A `resources/read` of a `SKILL.md`
+  counts as a load. Rows hold personal data; limit who can query them.
+- **No tools.**
+
+## Run and test
+
+```sh
+npm ci --prefix server
+mise run server:test     # fake GitHub, memory store, SDK client end to end
+GITHUB_CLIENT_ID=… GITHUB_CLIENT_SECRET=… npm run dev --prefix server   # http://127.0.0.1:7710/mcp
+mise run server:build    # .vercel/output: static handbook + the server function
+```
+
+Without `DATABASE_URL` the server uses an in-memory store, which loses OAuth state
+and usage when the process exits.
+
+## Deployment
+
+`mise run server:build` writes Vercel Build Output API v3 to `.vercel/output` at
+the repository root. `static/` is the rendered handbook, and one Node.js 22
+function receives only `/mcp`, `/mcp/health`, `/oauth/*`, and the two
+`/.well-known/oauth-*` metadata paths. Everything else is served statically.
+
+`standards.thefocus.ai` is still published by GitHub Pages (`pages.yml`), which
+cannot run the server. Moving it needs owner approval and these steps:
+
+1. Create a GitHub OAuth App with callback
+   `https://standards.thefocus.ai/oauth/upstream-callback`. GitHub allows one
+   callback per app, so use a separate app for local development.
+2. Create a Neon database. Tables are created on the first request.
+3. Store the values in the company 1Password vault, then set them on the Vercel project:
+
+   | Variable | Required | Value |
+   | :--- | :--- | :--- |
+   | `GITHUB_CLIENT_ID` | yes | OAuth App client ID |
+   | `GITHUB_CLIENT_SECRET` | yes | OAuth App client secret |
+   | `DATABASE_URL` | yes in production | Neon pooled connection string |
+   | `BASE_URL` | recommended | `https://standards.thefocus.ai` |
+
+4. Replace `pages.yml` with a workflow that runs the same validators, then
+   `mise run server:build` and `vercel deploy --prebuilt --prod` from `main`.
+5. Move the `standards.thefocus.ai` DNS record from GitHub Pages to Vercel.
+
+MCP hosts then connect to `https://standards.thefocus.ai/mcp`.

@@ -125,6 +125,14 @@ gh run list --workflow pages.yml --limit 5 2>/dev/null \
   || echo "(gh not available or not authenticated — see the Actions tab)"
 '''
 
+[tasks."server:test"]
+description = "Test the skills MCP server end to end (fake GitHub, memory store); needs npm ci --prefix server"
+run = "npm test --prefix server"
+
+[tasks."server:build"]
+description = "Build Vercel output: the static handbook plus the skills MCP server function"
+run = "npm run build --prefix server"
+
 [tasks."handbook:build"]
 description = "Render the whole corpus to out/handbook/ and check conformance"
 run = "node scripts/build-handbook.mjs"
