@@ -18,15 +18,19 @@ invent application tests to make an empty project look finished.
 
 ## Read the handbook
 
-In `The-Focus-AI/standards`, read `handbook/project-setup.md`,
-`handbook/development.md`, `handbook/secrets.md`, and `handbook/skills.md`.
-Follow linked recipes when needed. Check each page's status and project adoption;
-invoking this skill does not ratify Draft guidance for the organization.
-If working elsewhere, fetch the handbook separately without changing another
-working tree. If unavailable, report the limitation instead of inventing guidance.
+Read `handbook/project-setup.md`, `handbook/development.md`, `handbook/secrets.md`,
+and `handbook/skills.md` from `The-Focus-AI/standards`. Follow linked recipes when
+needed. Check each page's status and project adoption; invoking this skill does not
+ratify Draft guidance for the organization. Paths under `handbook/`, `recipes/`,
+`templates/`, and `scripts/` in this skill are standards files: read them in a clone
+of the standards repository when you are in one. Otherwise fetch them from
+`https://standards.thefocus.ai/<path>`, keep working in the project directory, and do
+not search the machine for a clone. If unavailable, report the limitation instead of
+inventing guidance.
 
-There is a bootstrap script for the mechanical parts:
-`./scripts/setup-default-project.sh ../my-project`.
+There is a bootstrap script for the mechanical parts. From the standards repository,
+or from a directory holding the downloaded standards files in the same layout, run
+`scripts/setup-default-project.sh <project-dir>`.
 
 ## Setup order (follow exactly, in this sequence)
 
@@ -40,7 +44,7 @@ needed, cloud workspace, deployment target or non-deploying intent, real checks,
 and owner approvals. Ask only for missing decisions that materially affect setup.
 Never ask for passwords, secret values, or personal login sessions.
 
-For a self-contained handoff to an existing agent session, run in the standards repo:
+For a self-contained handoff to an existing agent session, run the script the same way:
 
 ```sh
 scripts/setup-default-project.sh ../my-project --brief /path/to/brief.md --emit-prompt

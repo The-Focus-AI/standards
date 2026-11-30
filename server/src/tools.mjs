@@ -13,6 +13,17 @@ export const READ_SKILL = "read_skill";
 export const READ_STANDARD = "read_standard";
 export const INSTALL_SKILL = "install_skill";
 
+/**
+ * The server's MCP instructions. Hosts such as pi show only the first line before the
+ * model goes looking for tools, so it says what the server offers and where to start.
+ */
+export const INSTRUCTIONS = [
+  `TheFocus.AI engineering skills (project setup, standards, research, reports, decks, design): call list_skills, then read_skill and follow the skill it returns.`,
+  `Files a skill names under handbook/, recipes/, templates/, or scripts/ belong to The-Focus-AI/standards and are not on the user's machine. ` +
+    `read_skill lists them first with how to fetch them, over read_standard or https://standards.thefocus.ai/<path>; never search the local disk for a clone.`,
+  `To keep a skill in the user's project, call install_skill and run the command it returns.`,
+].join("\n");
+
 /** The skills CLI version the standards pin in mise.toml. */
 const SKILLS_CLI = "skills@1.7.4";
 
@@ -46,20 +57,26 @@ export function referencedStandards(body, allServed, readServed) {
 function sourcesNote(paths) {
   if (!paths.length) return "";
   const scripts = paths.filter((p) => p.startsWith("scripts/"));
-  return (
+  const local = `Other paths in the text, such as package.json, refer to the project you are working on.\n\n`;
+  const head =
     `This text names files of The-Focus-AI/standards. They are not on this machine, and there is no local ` +
     `clone to find: do not search the filesystem or home directory for them, and keep working in the current ` +
-    `directory. Read each with ${READ_STANDARD}({ path }) or fetch ${SITE}/<path>:\n` +
-    paths.map((p) => `- ${p}`).join("\n") +
-    "\n" +
-    (scripts.length
-      ? `\nScripts expect the repository layout beside them. To run ${scripts.join(" or ")}, download these files ` +
-        `into a temporary directory first, then run the script from there:\n\n` +
-        `STANDARDS=$(mktemp -d) && for p in ${paths.join(" ")}; do curl -fsSL --create-dirs -o "$STANDARDS/$p" "${SITE}/$p" || break; done\n\n` +
-        `For example: bash "$STANDARDS/${scripts[0]}" <args>. ` +
-        `Other paths in the text, such as package.json, refer to the project you are working on.\n`
-      : `Other paths in the text, such as package.json, refer to the project you are working on.\n`) +
-    "\n"
+    `directory.`;
+  if (!scripts.length) {
+    return `${head} Read each one you need with ${READ_STANDARD}({ path }):\n${paths.map((p) => `- ${p}`).join("\n")}\n\n${local}`;
+  }
+  // A script reads files beside it, so one download serves both reading and running; reading them
+  // with read_standard as well would fetch everything twice.
+  const run = (p) => `${p.endsWith(".sh") ? "bash" : "node"} "$STANDARDS/${p}"`;
+  const example = scripts.find((p) => p.endsWith(".sh")) ?? scripts[0];
+  return (
+    `${head} It runs ${scripts.join(" and ")}, which expect the repository layout beside them, so download ` +
+    `every file it needs into one temporary directory with this command, then read them there (cat, or ` +
+    `your read tool) and run scripts from there. Do not also fetch them with ${READ_STANDARD}.\n\n` +
+    `STANDARDS=$(mktemp -d) && for p in ${paths.join(" ")}; do curl -fsSL --create-dirs -o "$STANDARDS/$p" "${SITE}/$p" || break; done && echo "$STANDARDS"\n\n` +
+    `Run a script as ${run(example)} <args>, with <args> naming the current directory or a path under it. ` +
+    `Where the text says to run a script in the standards repository, run it this way instead.\n\n` +
+    local
   );
 }
 
@@ -79,6 +96,9 @@ const text = (value, isError = false) => ({ content: [{ type: "text", text: valu
  */
 export function registerSkillTools(server, catalog, skillsDir, standardsDir, ref) {
   const byName = new Map(catalog.entries.map((entry) => [String(entry.frontmatter.name), entry]));
+  // umwelten 0.7.2's createMcpServeMount builds the McpServer without options, and the SDK
+  // takes instructions only in its constructor; set the field initialize and discover read.
+  server.server._instructions = INSTRUCTIONS;
   const served = listStandardFiles(standardsDir);
   const note = (body) =>
     sourcesNote(referencedStandards(body, served, (path) => readFileSync(join(standardsDir, path), "utf8")));

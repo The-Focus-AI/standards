@@ -34,7 +34,13 @@ protocol `2026-07-28` with the 2025 fallback).
   `templates/default-project`) and tells the model to read them with `read_standard`
   or over HTTP instead of searching the filesystem for a clone. When a script is
   named, the files it reads are listed too, with a `curl` loop that downloads them all
-  into a temporary directory in their repository layout so the script runs from there.
+  into a temporary directory in their repository layout so the script runs from there;
+  then the model reads the downloaded copies instead of calling `read_standard` too.
+- **MCP instructions:** `initialize` returns `INSTRUCTIONS` from `src/tools.mjs`. pi
+  shows only its first line before the model looks for tools, so that line names the
+  server's purpose and `list_skills` → `read_skill`. umwelten 0.7.2's
+  `createMcpServeMount` takes no `instructions` option, so `registerSkillTools` sets
+  the SDK field directly; the server test fails if an SDK upgrade stops sending it.
 - **Installing a skill:** `install_skill({ skill, agent? })` returns the `skills add`
   command that installs the skill into the caller's project, pinned to the full commit
   SHA this deployment serves, so `skills-lock.json` records it like any other locked

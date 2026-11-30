@@ -211,6 +211,8 @@ test("hosts without the Skills extension list and read skills through fallback t
   try {
     const { tools } = await client.listTools();
     assert.deepEqual(tools.map((t) => t.name).sort(), ["install_skill", "list_skills", "read_skill", "read_standard"]);
+    // Hosts such as pi show only the first line of the instructions up front.
+    assert.match(client.getInstructions()?.split("\n")[0] ?? "", /^TheFocus\.AI engineering skills .*call list_skills, then read_skill/);
 
     const list = await call("list_skills", {});
     assert.match(list.text, /^- setup-project: /m);
@@ -224,10 +226,19 @@ test("hosts without the Skills extension list and read skills through fallback t
     const [note] = skillMd.text.split("<skill-file");
     assert.match(note, /do not search the filesystem/);
     for (const path of ["handbook/project-setup.md", "scripts/setup-default-project.sh", "templates/default-project/mise.toml"]) {
-      assert.ok(note.includes(`- ${path}\n`), path);
+      assert.ok(note.includes(` ${path} `), path);
     }
-    assert.ok(!/^- (AGENTS\.md|mise\.toml|docs\/testing\.md)$/m.test(note));
+    assert.ok(!/ (AGENTS\.md|mise\.toml|docs\/testing\.md) /.test(note.match(/for p in (.*); do/)[1]));
     assert.match(note, /for p in .*templates\/default-project\/\.pi\/settings\.json.*curl -fsSL --create-dirs -o "\$STANDARDS\/\$p" "https:\/\/standards\.thefocus\.ai\/\$p"/);
+    // One download serves reading and running; the example runs the shell script with bash.
+    assert.match(note, /Do not also fetch them with read_standard/);
+    assert.match(note, /Run a script as bash "\$STANDARDS\/scripts\/setup-default-project\.sh" <args>/);
+    assert.ok(!note.includes('bash "$STANDARDS/scripts/restore-skills.mjs"'));
+
+    // A skill that names standards pages but no script is pointed at read_standard.
+    const [workNote] = (await call("read_skill", { skill: "work-next-issue" })).text.split("<skill-file");
+    assert.match(workNote, /Read each one you need with read_standard\(\{ path \}\):\n- handbook\/work\.md\n/);
+    assert.ok(!workNote.includes("curl"));
 
     const reference = await call("read_skill", { skill: "focus-ai-brand", path: "references/checklist.md" });
     assert.ok(reference.text.startsWith("<skill-file"), "no note when no standards file is named");
@@ -253,6 +264,7 @@ test("hosts without the Skills extension list and read skills through fallback t
     [
       ["tools/call:list_skills", null, false],
       ["tools/call:read_skill", "skill://setup-project/SKILL.md", true],
+      ["tools/call:read_skill", "skill://work-next-issue/SKILL.md", true],
       ["tools/call:read_skill", "skill://focus-ai-brand/references/checklist.md", false],
       ["tools/call:read_skill", "skill://no-such-skill/SKILL.md", false],
       ["tools/call:read_skill", "skill://focus-ai-brand/../focus-ai-brand/SKILL.md", false],

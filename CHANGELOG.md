@@ -23,6 +23,10 @@ that installs a skill into the caller's project and its `skills-lock.json`.
 Skills and standards files read over MCP now start with the standards files they name
 and how to fetch them, including a download command that lets scripts such as
 `scripts/setup-default-project.sh` run without a local clone.
+The server now sends MCP instructions that tell hosts where to start and that
+standards files are fetched, not searched for on disk. A skill that runs a script
+gets one download command instead of being told to read the same files twice, and
+`setup-project` no longer assumes it runs inside a clone.
 
 - [Install and maintain skills](handbook/skills.md#serve-owned-skills-over-mcp)
 
