@@ -9,7 +9,7 @@
   },
   "scripts": {
     "dev": "node src/local.mjs",
-    "test": "node --test test/",
+    "test": "node --test test/*.test.mjs",
     "build": "node scripts/build-vercel.mjs"
   },
   "dependencies": {
