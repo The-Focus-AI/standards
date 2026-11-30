@@ -5,7 +5,7 @@
 // together: MemoryUsageStore for local runs and tests, NeonUsageStore in production.
 
 import { MemoryStore, NeonStore } from "umwelten";
-import { READ_SKILL, readSkillUri } from "./tools.mjs";
+import { READ_SKILL, READ_STANDARD, readSkillUri } from "./tools.mjs";
 
 /**
  * What one mcp-serve request event becomes in the usage table. A tool call is
@@ -21,6 +21,10 @@ export function usageRow(event, servedSkillUris, at = new Date()) {
   const uri =
     tool === READ_SKILL
       ? readSkillUri(event.params.arguments)
+      : tool === READ_STANDARD
+        ? typeof event.params.arguments?.path === "string"
+          ? `standards:${event.params.arguments.path}`
+          : null
       : typeof event.params?.uri === "string"
         ? event.params.uri
         : null;

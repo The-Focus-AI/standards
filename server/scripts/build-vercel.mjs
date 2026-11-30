@@ -1,17 +1,20 @@
 // Build Vercel Build Output API v3 for standards.thefocus.ai in .vercel/output
 // at the repository root:
-//   - static/: the rendered handbook (out/handbook, built here from this commit)
+//   - static/: the rendered handbook (out/handbook, built here from this commit), plus
+//     the repository files skills reference (see src/standards.mjs)
 //   - functions/_skills-server.func: the skills server, bundled with esbuild, with this
-//     commit's skills/ copied beside it
+//     commit's skills/ and the repository files they reference copied beside it
 //   - config.json: the server paths go to the function; everything else is static.
 // Deploy with `vercel deploy --prebuilt` from the repository root.
 
 import { execFileSync } from "node:child_process";
+import { existsSync } from "node:fs";
 import { cp, mkdir, rm, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 import { SERVER_ROUTES } from "../src/app.mjs";
+import { listStandardFiles } from "../src/standards.mjs";
 
 const repo = fileURLToPath(new URL("../..", import.meta.url));
 const out = join(repo, ".vercel/output");
@@ -37,6 +40,16 @@ await build({
   banner: { js: "import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);" },
 });
 await cp(join(repo, "skills"), join(fn, "skills"), { recursive: true, filter: (src) => !src.endsWith("VENDORED.md") });
+// The repository files skills reference by path: bundled for read_standard, and
+// published statically where the handbook build has not already rendered them.
+for (const path of listStandardFiles(repo)) {
+  await mkdir(dirname(join(fn, "standards", path)), { recursive: true });
+  await cp(join(repo, path), join(fn, "standards", path));
+  if (!existsSync(join(out, "static", path))) {
+    await mkdir(dirname(join(out, "static", path)), { recursive: true });
+    await cp(join(repo, path), join(out, "static", path));
+  }
+}
 await writeFile(
   join(fn, ".vc-config.json"),
   JSON.stringify(

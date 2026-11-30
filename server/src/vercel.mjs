@@ -10,7 +10,7 @@ import { NeonUsageStore } from "./usage.mjs";
 let ready;
 
 async function init() {
-  const config = configFromEnv(fileURLToPath(new URL("./skills", import.meta.url)));
+  const config = configFromEnv(fileURLToPath(new URL("./skills", import.meta.url)), fileURLToPath(new URL("./standards", import.meta.url)));
   if (config.store instanceof NeonUsageStore) await config.store.setupTables();
   else console.warn("[focus-skills] DATABASE_URL is not set: OAuth state and usage are in memory and lost per instance");
   return createSkillsHandler(config);

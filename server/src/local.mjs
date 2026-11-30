@@ -11,7 +11,7 @@ import { configFromEnv, createSkillsHandler } from "./app.mjs";
 import { NeonUsageStore } from "./usage.mjs";
 
 const skillsDir = process.env.SKILLS_DIR ?? fileURLToPath(new URL("../../skills", import.meta.url));
-const config = configFromEnv(skillsDir);
+const config = configFromEnv(skillsDir, fileURLToPath(new URL("../..", import.meta.url)));
 if (config.store instanceof NeonUsageStore) await config.store.setupTables();
 const handler = await createSkillsHandler(config);
 const port = Number(process.env.PORT ?? 7710);

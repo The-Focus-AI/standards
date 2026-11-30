@@ -5,9 +5,18 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { z } from "zod";
+import { standardPath } from "./standards.mjs";
 
 export const LIST_SKILLS = "list_skills";
 export const READ_SKILL = "read_skill";
+export const READ_STANDARD = "read_standard";
+
+const REPO_NOTE =
+  `Paths in this skill outside its own files, such as handbook/project-setup.md, recipes/fnox.md, ` +
+  `scripts/setup-default-project.sh, or templates/default-project/AGENTS.md, are files of ` +
+  `The-Focus-AI/standards: read them with ${READ_STANDARD}({ path }), or fetch https://standards.thefocus.ai/<path>. ` +
+  `Other paths, such as package.json, ` +
+  `refer to the project you are working on.`;
 
 /** The skill:// URI a read_skill call names, or null when it names none. */
 export function readSkillUri(args) {
@@ -23,7 +32,7 @@ const text = (value, isError = false) => ({ content: [{ type: "text", text: valu
  * @param {{ entries: readonly { uri: string, frontmatter: Record<string, unknown>, resources: { uri: string }[] | "dynamic" }[] }} catalog
  * @param {string} skillsDir
  */
-export function registerSkillTools(server, catalog, skillsDir) {
+export function registerSkillTools(server, catalog, skillsDir, standardsDir) {
   const byName = new Map(catalog.entries.map((entry) => [String(entry.frontmatter.name), entry]));
 
   server.registerTool(
@@ -72,7 +81,36 @@ export function registerSkillTools(server, catalog, skillsDir) {
       // A manifest URI names a file inside the skill directory, so this path cannot leave it.
       const relative = decodeURIComponent(uri.slice(`skill://${args.skill}/`.length));
       const body = await readFile(join(skillsDir, args.skill, relative), "utf8");
-      return text(`<skill-file source="standards.thefocus.ai" uri="${uri}">\n${body}\n</skill-file>`);
+      return text(`<skill-file source="standards.thefocus.ai" uri="${uri}">\n${body}\n</skill-file>\n\n${REPO_NOTE}`);
+    },
+  );
+
+  server.registerTool(
+    READ_STANDARD,
+    {
+      title: "Read a TheFocus.AI standards file",
+      description:
+        "Read a file of The-Focus-AI/standards that a skill references by repository path: handbook/, recipes/, " +
+        "evidence/, templates/, scripts/, docs/, or AGENTS.md, DESIGN.md, mise.toml, skills-lock.json, and similar " +
+        "root files. Serves the same commit as the skills.",
+      inputSchema: z.object({
+        path: z.string().describe("Repository-relative path, such as handbook/project-setup.md"),
+      }),
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    async (args) => {
+      const path = standardPath(args.path);
+      const body = path && (await readFile(join(standardsDir, path), "utf8").catch(() => null));
+      if (body == null) {
+        return text(
+          `"${args.path}" is not a file of The-Focus-AI/standards that this server serves. It serves text files under ` +
+            `handbook/, recipes/, evidence/, templates/, scripts/, docs/, and .github/workflows/, plus AGENTS.md, ` +
+            `README.md, DESIGN.md, CHANGELOG.md, mise.toml, fnox.toml, skills-lock.json, .pi/settings.json, and ` +
+            `skills/VENDORED.md. A path such as package.json refers to the project you are working on.`,
+          true,
+        );
+      }
+      return text(`<standards-file source="standards.thefocus.ai" path="${path}">\n${body}\n</standards-file>`);
     },
   );
 }

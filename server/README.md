@@ -20,6 +20,14 @@ protocol `2026-07-28` with the 2025 fallback).
   returns `SKILL.md` or a supporting file listed in that skill's manifest. Usage rows
   record them as `tools/call:list_skills` and `tools/call:read_skill`; reading a served
   skill's `SKILL.md` counts as a load either way. Failed reads never count.
+- **Repository files skills reference:** skills are written to run inside a clone of
+  this repository and point at paths such as `handbook/project-setup.md` or
+  `scripts/setup-default-project.sh`. `read_standard({ path })` serves those files
+  from the same commit, limited to the allowlist in `src/standards.mjs` (text files
+  under `handbook/`, `recipes/`, `evidence/`, `templates/`, `scripts/`, `docs/`,
+  `.github/workflows/`, and named root files). The build also publishes them as
+  static files at `https://standards.thefocus.ai/<path>`. Skill files themselves are
+  served only over MCP, so their loads stay signed in and recorded.
 
 ## Run and test
 
