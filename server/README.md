@@ -14,9 +14,12 @@ protocol `2026-07-28` with the 2025 fallback).
   numeric GitHub id; the login and the primary verified email are stored beside it.
 - **Usage:** `skill_users` (GitHub id, login, email, first and last seen) and
   `skill_usage` (one row per MCP request: user, OAuth client, client name and
-  version, method, URI, `skill_load`, time). A `resources/read` of a `SKILL.md`
-  counts as a load. Rows hold personal data; limit who can query them.
-- **No tools.**
+  version, method, URI, `skill_load`, time). Rows hold personal data; limit who can query them.
+- **Fallback tools for hosts without the Skills extension** (pi, Claude Code, Cursor,
+  Claude desktop): `list_skills` lists every skill, and `read_skill({ skill, path? })`
+  returns `SKILL.md` or a supporting file listed in that skill's manifest. Usage rows
+  record them as `tools/call:list_skills` and `tools/call:read_skill`; reading a served
+  skill's `SKILL.md` counts as a load either way. Failed reads never count.
 
 ## Run and test
 

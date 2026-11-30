@@ -5,18 +5,33 @@
 // together: MemoryUsageStore for local runs and tests, NeonUsageStore in production.
 
 import { MemoryStore, NeonStore } from "umwelten";
+import { READ_SKILL, readSkillUri } from "./tools.mjs";
 
-/** What one mcp-serve request event becomes in the usage table. */
-export function usageRow(event, at = new Date()) {
-  const uri = typeof event.params?.uri === "string" ? event.params.uri : null;
+/**
+ * What one mcp-serve request event becomes in the usage table. A tool call is
+ * recorded as `tools/call:<tool>`. Reading the SKILL.md of a served skill, by
+ * `resources/read` or by the read_skill fallback tool, is a skill load; the
+ * event arrives before the request is served, so only `servedSkillUris` (the
+ * SKILL.md URIs the server serves) tell a load from a failed or invented read.
+ *
+ * @param {Set<string>} servedSkillUris
+ */
+export function usageRow(event, servedSkillUris, at = new Date()) {
+  const tool = event.method === "tools/call" && typeof event.params?.name === "string" ? event.params.name : null;
+  const uri =
+    tool === READ_SKILL
+      ? readSkillUri(event.params.arguments)
+      : typeof event.params?.uri === "string"
+        ? event.params.uri
+        : null;
   return {
     github_id: event.userId,
     oauth_client_id: event.oauthClientId,
     client_name: event.clientInfo?.name ?? null,
     client_version: event.clientInfo?.version ?? null,
-    method: event.method,
+    method: tool ? `${event.method}:${tool}` : event.method,
     uri,
-    skill_load: event.method === "resources/read" && uri !== null && /\/SKILL\.md$/.test(uri),
+    skill_load: (event.method === "resources/read" || tool === READ_SKILL) && servedSkillUris.has(uri),
     at,
   };
 }
@@ -42,8 +57,8 @@ export class MemoryUsageStore extends MemoryStore {
     });
   }
 
-  async recordRequest(event) {
-    const row = usageRow(event);
+  async recordRequest(event, servedSkillUris) {
+    const row = usageRow(event, servedSkillUris);
     // 2025-era clients name themselves only in `initialize`; carry that forward per OAuth client.
     if (row.client_name) this.#clientInfo.set(row.oauth_client_id, { client_name: row.client_name, client_version: row.client_version });
     else Object.assign(row, this.#clientInfo.get(row.oauth_client_id));
@@ -103,8 +118,8 @@ export class NeonUsageStore extends NeonStore {
     `;
   }
 
-  async recordRequest(event) {
-    const r = usageRow(event);
+  async recordRequest(event, servedSkillUris) {
+    const r = usageRow(event, servedSkillUris);
     // 2025-era clients name themselves only in `initialize`: fall back to the
     // last name this OAuth client gave.
     await this.sql`
