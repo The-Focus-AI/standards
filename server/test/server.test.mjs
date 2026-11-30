@@ -5,7 +5,7 @@
 
 import assert from "node:assert/strict";
 import { createHash, randomBytes } from "node:crypto";
-import { readdir, stat } from "node:fs/promises";
+import { readdir, readFile, stat } from "node:fs/promises";
 import { createServer } from "node:http";
 import { after, before, test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -195,4 +195,56 @@ test("a signed-in host lists every owned skill, reads one verified, and is recor
     ["skill://setup-project/SKILL.md"],
   );
   assert.ok(usage.every((u) => u.client_name === "test-host" && u.client_version === "1.2.3"));
+});
+
+test("hosts without the Skills extension list and read skills through fallback tools", async () => {
+  const before = (await store.usage()).length;
+  const client = await connect((await signIn()).access_token);
+  const call = async (name, args) => {
+    const result = await client.callTool({ name, arguments: args });
+    return { text: result.content.map((c) => c.text).join(""), isError: result.isError === true };
+  };
+  try {
+    const { tools } = await client.listTools();
+    assert.deepEqual(tools.map((t) => t.name).sort(), ["list_skills", "read_skill"]);
+
+    const list = await call("list_skills", {});
+    assert.match(list.text, /^- setup-project: /m);
+    assert.match(list.text, /^- focus-ai-brand: .*\(\d+ files\)$/m);
+
+    const skillMd = await call("read_skill", { skill: "setup-project" });
+    assert.ok(skillMd.text.includes(await readFile(`${skillsDir}/setup-project/SKILL.md`, "utf8")));
+    assert.match(skillMd.text, /uri="skill:\/\/setup-project\/SKILL\.md"/);
+
+    const reference = await call("read_skill", { skill: "focus-ai-brand", path: "references/checklist.md" });
+    assert.ok(reference.text.includes(await readFile(`${skillsDir}/focus-ai-brand/references/checklist.md`, "utf8")));
+
+    const unknown = await call("read_skill", { skill: "no-such-skill" });
+    assert.ok(unknown.isError);
+    assert.match(unknown.text, /Available: .*setup-project/);
+
+    // Paths outside the manifest are refused before any file is read.
+    for (const path of ["../focus-ai-brand/SKILL.md", "../../server/package.json", "/etc/passwd", "references/missing.md"]) {
+      const escaped = await call("read_skill", { skill: "focus-ai-brand", path });
+      assert.ok(escaped.isError, path);
+      assert.match(escaped.text, /is not a file of focus-ai-brand/, path);
+    }
+  } finally {
+    await client.close();
+  }
+
+  const rows = (await store.usage()).slice(before).filter((u) => u.method.startsWith("tools/call"));
+  assert.deepEqual(
+    rows.map((u) => [u.method, u.uri, u.skill_load]),
+    [
+      ["tools/call:list_skills", null, false],
+      ["tools/call:read_skill", "skill://setup-project/SKILL.md", true],
+      ["tools/call:read_skill", "skill://focus-ai-brand/references/checklist.md", false],
+      ["tools/call:read_skill", "skill://no-such-skill/SKILL.md", false],
+      ["tools/call:read_skill", "skill://focus-ai-brand/../focus-ai-brand/SKILL.md", false],
+      ["tools/call:read_skill", "skill://focus-ai-brand/../../server/package.json", false],
+      ["tools/call:read_skill", "skill://focus-ai-brand/etc/passwd", false],
+      ["tools/call:read_skill", "skill://focus-ai-brand/references/missing.md", false],
+    ],
+  );
 });

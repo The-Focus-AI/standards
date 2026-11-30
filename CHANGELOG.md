@@ -13,7 +13,9 @@ are omitted.
 Added `server/`, which serves the owned skills over the MCP Skills extension behind
 GitHub sign-in and records each user's email and skill loads. It builds the
 handbook and the server into one Vercel output. It is not deployed: the site stays
-on GitHub Pages until the owner approves the move.
+on GitHub Pages until the owner approves the move. Hosts without the Skills
+extension, such as pi and Claude Code, read the same skills through the
+`list_skills` and `read_skill` tools.
 
 - [Install and maintain skills](handbook/skills.md#serve-owned-skills-over-mcp)
 

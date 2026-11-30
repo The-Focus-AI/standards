@@ -8,6 +8,7 @@
 
 import { createMcpServeMount, getPublicBaseUrl, loadSkills } from "umwelten";
 import { githubOAuthProvider } from "./github.mjs";
+import { registerSkillTools } from "./tools.mjs";
 import { MemoryUsageStore, NeonUsageStore } from "./usage.mjs";
 
 /** Paths this server owns on standards.thefocus.ai; everything else is the static site. */
@@ -30,14 +31,15 @@ export async function createSkillsHandler(config) {
   const skills = await loadSkills(config.skillsDir, {
     onWarning: (w) => console.warn(`[focus-skills] ${w.path}: ${w.message}`),
   });
+  const servedSkillUris = new Set(skills.entries.map((entry) => entry.uri));
   const mount = createMcpServeMount({
     name: "focus-skills",
     version: "0.1.0",
     upstream: githubOAuthProvider(config.github),
     store: config.store,
     skills,
-    registerTools: async () => {},
-    onRequest: (event) => config.store.recordRequest(event),
+    registerTools: async (server) => registerSkillTools(server, skills, config.skillsDir),
+    onRequest: (event) => config.store.recordRequest(event, servedSkillUris),
   });
 
   return async (req, res) => {
