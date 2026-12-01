@@ -24,10 +24,10 @@
     },
     "setup-project": {
       "source": "The-Focus-AI/standards",
-      "ref": "709472dad1eb7640214b2f2f3d05a89243dd6269",
+      "ref": "ba40c5441138d2b25688245a96a7e568ce25d91c",
       "sourceType": "github",
       "skillPath": "skills/setup-project/SKILL.md",
-      "computedHash": "f480b8e98b4f5ee4ad3c09c6a804df19c339d3a45187cdcf06c832086afe55eb"
+      "computedHash": "1bf9239195dd78c1f3e709fea042146860774ff899db8b1cbadd77952ea7c7f8"
     },
     "spec-distill": {
       "source": "The-Focus-AI/session-spec-verify",
@@ -45,7 +45,7 @@
     },
     "work-next-issue": {
       "source": "The-Focus-AI/standards",
-      "ref": "709472dad1eb7640214b2f2f3d05a89243dd6269",
+      "ref": "ba40c5441138d2b25688245a96a7e568ce25d91c",
       "sourceType": "github",
       "skillPath": "skills/work-next-issue/SKILL.md",
       "computedHash": "5d9cc1326c4170afd6067234342cdc504cc211faf5e0e811f0e263a50c80d5bd"
