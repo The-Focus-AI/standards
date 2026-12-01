@@ -13,8 +13,11 @@ description: >
 
 # Set up or update a project
 
-Work in the project you are in. Inspect it, compare it with the handbook, report what
-you found, then make the changes the user authorized. A read-only request ("audit",
+The project is the current working directory. An empty directory is a new project,
+not a sign that the project lives elsewhere: never search the home directory or other
+checkouts for it, and make every change inside the current directory. Inspect the
+project, compare it with the handbook, report what you found, then make the changes
+the user authorized. A read-only request ("audit",
 "what's missing") stops at the report. Never write application source code or invent
 application tests to make a project look finished.
 
@@ -25,7 +28,9 @@ Handbook pages, recipes, and other files named here (`handbook/â€¦`, `recipes/â€
 server, read them with `read_standard`; otherwise fetch
 `https://standards.thefocus.ai/<path>`. Do not search the machine for a clone, and keep
 working in the project directory. Paths such as `AGENTS.md`, `mise.toml`, or
-`package.json` below mean the project's own files.
+`package.json` below mean the project's own files. Do not read the standards
+repository's own `AGENTS.md`, `.gitignore`, or `skills-lock.json` as models; this skill
+says what a project's versions of those files contain.
 
 Start with `handbook/project-setup.md`, `handbook/development.md`,
 `handbook/secrets.md`, `handbook/skills.md`, and `handbook/release.md`; read others in
