@@ -60,8 +60,9 @@ Inspect rendered desktop and narrow states after UI edits. Test copy/search/cata
 interactions in the browser. Structural checks do not prove that advice agrees,
 commands work with live accounts, or a deployment has accepted authenticated traffic.
 
-Keep `skills/VENDORED.md` attribution intact. The root and template skills locks
-must match. The catalog derives their inventory rather than copying tables into prose.
+Keep `skills/VENDORED.md` attribution intact. The root `skills-lock.json` is the
+default skill set, and `.agents/skills/` holds its committed installs; change both with
+the skills CLI. The catalog derives the inventory rather than copying tables into prose.
 
 GitHub Actions `.github/workflows/pages.yml` publishes `main`; it does not provide
 PR previews. Do not push, deploy, provision credentials, or modify live access

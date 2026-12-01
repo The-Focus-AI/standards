@@ -8,6 +8,25 @@ Subscribe via [the RSS feed](https://standards.thefocus.ai/feed.xml) to consume 
 entries in Focus.AI Labs or any feed reader. Formatting, typo, and lint-only commits
 are omitted.
 
+## 2026-12-01 — Set up projects through MCP; commit installed skills
+
+`setup-project` now works in the project itself: connected to the standards MCP
+server, it inspects the project, compares it with the handbook, reports gaps, and
+applies authorized changes, for new and existing repositories alike. It absorbs
+`standardize-project` and `standards-map`. The `default-project` template, its
+bootstrap script, and the `restore-skills.mjs` helper are removed; their content now
+lives in the owning pages, such as the `setup` task in the fnox recipe and the testing
+record in the CI recipe.
+
+Projects commit installed skills (`skills-lock.json` and `.agents/skills/`) instead of
+restoring 90 skills from GitHub on every install and CI run. The default set shrinks to
+`setup-project`, `work-next-issue`, `grill-with-docs` with `grilling` and
+`domain-modeling`, and `spec-distill` and `spec-verify` from session-spec-verify.
+`install_skill({ skill: "defaults" })` returns the commands that install it.
+
+- [Start or update a project](handbook/project-setup.md)
+- [Install and maintain skills](handbook/skills.md#commit-installed-skills)
+
 ## 2026-11-30 — Skills MCP server for standards.thefocus.ai
 
 Added `server/`, which serves the owned skills over the MCP Skills extension behind

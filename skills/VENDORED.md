@@ -19,11 +19,9 @@ each owned skill to appear once and checks vendored lint exemptions.
 | `develop-design-md` | Converted from the former design-development prompt |
 | `paged-reports` | PDF mechanics split out of `focus-ai-brand` |
 | `pptx-decks` | Presentation mechanics split out of `focus-ai-brand` |
-| `setup-project` | Converted from the former project-setup prompt |
-| `standardize-project` | Converted from the former project-standardization prompt |
+| `setup-project` | Converted from the former project-setup prompt; absorbed `standardize-project` and `standards-map` |
 | `tech-research` | Adapted from the `tech-research` agent in `The-Focus-AI/focus-agents` |
 | `work-next-issue` | Executes the issue-to-review procedure in `handbook/work.md` |
-| `standards-map` | Read-only project audit against the handbook |
 | `build-focus-course` | Adapted from W. Schenk's local Codex course-authoring skill, 2026-10-12; maintained here |
 
 ## Vendored

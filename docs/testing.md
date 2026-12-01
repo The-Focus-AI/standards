@@ -15,9 +15,10 @@ that the draft standard has been ratified or every external gate is configured.
 | `mise run secrets:check` | Explicit authorized runtime check | operational; outside offline CI | Real project-vault access, not static correctness |
 
 After tools are installed, lint and test need neither network access, Docker, nor
-credentials. Installation restores skills through `node scripts/restore-skills.mjs`
-and may need public network access. Docker integration additionally downloads the
-base image and build dependencies; it is deliberately not hidden inside `test`.
+credentials. Installation runs `npm ci` for the skills MCP server and needs public
+network access; agent skills are committed under `.agents/skills/` and are not
+fetched. Docker integration additionally downloads the base image and build
+dependencies; it is deliberately not hidden inside `test`.
 
 The intended required PR job is `check` (`fp:ci:ci.yml:check`). Branch protection
 and its required-check settings have **not been verified or changed** by adding

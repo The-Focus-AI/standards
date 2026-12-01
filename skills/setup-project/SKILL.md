@@ -1,209 +1,157 @@
 ---
 name: setup-project
 description: >
-  Scaffold a new TheFocus.AI project from scratch — mise-managed tooling, pi config and
-  extensions, required mise tasks, fnox + 1Password secrets, locked agent skills,
-  AGENTS.md, and gitignore — adapting a reviewed baseline to a project brief. Scaffolding and
-  configuration only, never application code.
-  Use when starting a new project, bootstrapping a repo, or setting up tooling from zero.
-  Triggers on: "new project", "start a project", "scaffold", "bootstrap", "set up a repo",
-  "get this project started", "standard setup".
+  Bring the current project onto TheFocus.AI standards, whether it is an empty directory
+  or an existing repository: inspect what it has, compare it with the engineering handbook,
+  report the gaps, then recommend or make additive changes — mise tooling and tasks, fnox +
+  1Password secrets, committed agent skills, AGENTS.md, .gitignore, CI, and the testing
+  record. Configuration and tooling only, never application code.
+  Use when starting, bootstrapping, auditing, standardizing, or updating a project.
+  Triggers on: "new project", "set up this project", "scaffold", "bootstrap",
+  "standardize", "audit against the standards", "update to the standards".
 ---
 
-# Set Up a New Project
+# Set up or update a project
 
-Adapt the reviewed baseline to a project's actual requirements. Scaffolding,
-configuration, and tooling only — **do not write application source code** or
-invent application tests to make an empty project look finished.
+The project is the current working directory. An empty directory is a new project,
+not a sign that the project lives elsewhere: never search the home directory or other
+checkouts for it, and make every change inside the current directory. Inspect the
+project, compare it with the handbook, report what you found, then make the changes
+the user authorized. A read-only request ("audit",
+"what's missing") stops at the report. Never write application source code or invent
+application tests to make a project look finished.
 
 ## Read the handbook
 
-Read `handbook/project-setup.md`, `handbook/development.md`, `handbook/secrets.md`,
-and `handbook/skills.md` from `The-Focus-AI/standards`. Follow linked recipes when
-needed. Check each page's status and project adoption; invoking this skill does not
-ratify Draft guidance for the organization. Paths under `handbook/`, `recipes/`,
-`templates/`, and `scripts/` in this skill are standards files: read them in a clone
-of the standards repository when you are in one. Otherwise fetch them from
-`https://standards.thefocus.ai/<path>`, keep working in the project directory, and do
-not search the machine for a clone. If unavailable, report the limitation instead of
+Handbook pages, recipes, and other files named here (`handbook/…`, `recipes/…`,
+`templates/…`) belong to `The-Focus-AI/standards`. When connected to the standards MCP
+server, read them with `read_standard`; otherwise fetch
+`https://standards.thefocus.ai/<path>`. Do not search the machine for a clone, and keep
+working in the project directory. Paths such as `AGENTS.md`, `mise.toml`, or
+`package.json` below mean the project's own files. Do not read the standards
+repository's own `AGENTS.md`, `.gitignore`, or `skills-lock.json` as models; this skill
+says what a project's versions of those files contain.
+
+Start with `handbook/project-setup.md`, `handbook/development.md`,
+`handbook/secrets.md`, `handbook/skills.md`, and `handbook/release.md`; read others in
+`handbook/navigation.json` when the project touches their topic. Record the standards
+revision you read (the MCP server's `install_skill` names it; otherwise the published
+`main` commit). Only In force pages bind a project; Draft pages are recommendations
+unless the project adopted them. Name conflicts with the project's own instructions
+instead of silently picking a side. If the handbook is unavailable, say so rather than
 inventing guidance.
 
-There is a bootstrap script for the mechanical parts. From the standards repository,
-or from a directory holding the downloaded standards files in the same layout, run
-`scripts/setup-default-project.sh <project-dir>`.
+## 1. Inspect
 
-## Setup order (follow exactly, in this sequence)
+Read the project's agent instructions, README, manifests and locks, `mise.toml`,
+`fnox.toml`, `.gitignore`, `.pi/settings.json`, `skills-lock.json` and installed skills,
+CI workflows, and deployment configuration. Ask the user only for decisions you cannot
+find: product, stack, client boundary, secrets needed, deployment target or
+non-deploying intent, and owner approvals. Never ask for passwords, secret values, or
+login sessions.
 
-### 0. Read the brief and baseline, then adapt
+## 2. Report
 
-Reuse the user's project brief and existing repository instructions/manifests.
-Read the standards repository's `default-project` directory under `templates`
-before generating configuration. It is the maintained baseline, not an answer to every project.
-Identify the product, stack, package manager, client/auth boundaries, secrets
-needed, cloud workspace, deployment target or non-deploying intent, real checks,
-and owner approvals. Ask only for missing decisions that materially affect setup.
-Never ask for passwords, secret values, or personal login sessions.
+Classify each finding as **conforms**, **adopted-policy gap**, **proposed improvement**,
+**documented exception**, or **not applicable**. Cite the evidence (file, command, or
+observation) and the handbook page with its status. An unknown is a verification gap,
+not success. Distinguish commands you inspected from commands you ran.
 
-For a self-contained handoff to an existing agent session, run the script the same way:
+Then list the exact changes you propose: files, `mise use` commands, skills to install,
+and secret **names** with their vault (never values). For a read-only request, stop here.
 
-```sh
-scripts/setup-default-project.sh ../my-project --brief /path/to/brief.md --emit-prompt
-```
+## 3. Apply the authorized changes
 
-This prints the brief, this skill, all baseline files, and the canonical restore
-helper; it installs nothing, creates no target files, and invokes no agent or SDK.
-Keep secret values out of the brief. Follow the handoff in the current session;
-do not treat it as permission to spawn another agent or deploy anything.
+Change additively. Preserve project-specific tasks, tools, and workflows; never
+downgrade a working runtime or overwrite existing files wholesale. Group changes by
+risk and keep credentials, destructive migrations, public contracts, and policy
+adoption behind explicit approval.
 
-Copy with `--no-install` when useful, then adapt the result rather than overwriting
-existing work. `lint` and `test` fail closed until real project checks exist;
-`deploy` fails until the release path or an explicit non-deploying reason is
-recorded. No application yet means an honest verification gap, not a fake test.
+### Tooling and tasks
 
-### 1. Create directory and git
+Install tools with mise; it is the only thing installed outside the project.
 
-Start inside an Amp orb, Cursor cloud environment, or equivalent reproducible
-workspace. Create the project directory and initialize Git there; do not make
-the scaffold depend on laptop services. Record genuine local-only exceptions.
+1. If `command -v mise` finds nothing, install it with `curl https://mise.run | sh`
+   (into `~/.local/bin`, no root) and use `~/.local/bin/mise` until the shell picks it up.
+2. Add every tool with `mise use --pin <tool>@<version>`, which resolves the version,
+   installs it, and writes `[tools]` in `mise.toml`. Never write `[tools]` entries by
+   hand, never type a version you have not seen mise resolve, and never install
+   project tools with `npm install -g`, `brew`, `pip`, or `npx`.
+3. Take versions from the standards repository's root `mise.toml` (reviewed pins of
+   node, fnox, op, skills, markdownlint-cli2, and pi). For a tool it does not list, run
+   `mise use --pin <tool>` and keep the version mise resolved, such as `npm:pnpm`.
+4. Run tools through mise (`mise exec -- <tool>` or `mise run <task>`), and run
+   `mise trust` after reading the configuration.
 
-### 2. Install tools via mise (never edit mise.toml by hand)
+- Provide the tasks in `handbook/development.md`: `install`, `dev`, `lint`, `test`,
+  `deploy`, plus `setup`, `secrets:check`, and `secrets:list` when the project has
+  secrets. Copy the `setup` task from `recipes/fnox.md`.
+- `lint`, `test`, and `deploy` fail until they run real checks or a documented release
+  path; a non-deploying repository records why in `deploy`. No application yet is an
+  honest gap, not a fake test.
+- For a JavaScript/TypeScript project use pnpm with a committed lock. Do not create a
+  Node manifest for a non-Node project.
 
-- Select the reviewed Node version from the baseline, unless the project requires another runtime.
-- Declare pnpm and `npm:markdownlint-cli2` at the pinned versions in the template
-  with `mise use --pin`, not a floating linter or an ad-hoc `npx` download.
-- `mise use fnox`
-- Declare `op` and `npm:skills` through `mise use`, using the versions in the
-  maintained default-project template. Use its canonical restore helper rather
-  than assuming the upstream skills CLI enforces locked content (`handbook/skills.md`).
-- `mise use "npm:@earendil-works/pi-coding-agent"`
-- Add any other runtimes the project needs now (ripgrep, fd, gh).
+### pi
 
-### 3. Configure pi
+When the project uses pi, merge `.pi/settings.json`: `npmCommand`
+`["mise", "exec", "node", "--", "npm"]`, `sessionDir` `.pi/sessions`, and the packages
+`handbook/development.md` selects. Install pi extensions project-local (`-l`).
 
-Write `.pi/settings.json` with `npmCommand: ["mise", "exec", "node", "--", "npm"]` and
-`sessionDir: ".pi/sessions"`.
+### Secrets
 
-### 4. Install pi extensions
+Follow `recipes/fnox.md` and `handbook/secrets.md`: `fnox.toml` declares secrets against
+a dedicated project vault (`<Client> - <Project>` or `<Client>`) in
+`thefocusai.1password.com`, never a personal `my.1password.com` account or a built-in
+`Private`, `Personal`, `Employee`, `Shared`, or `default` vault. Before any secret-file
+write, check each path with `git check-ignore -q -- <path>` and `git ls-files -- <path>`;
+stop if a secret file is tracked and report its path without its contents. Do not
+provision, move, or delete secrets without explicit approval.
 
-Always `-l` for project-local. The required set is in `handbook/development.md`.
+### Skills
 
-### 5. Write mise.toml tasks
+Skills are committed to the project, not restored on clone. Call `list_skills` to see
+what is available and which skills are defaults, then install with `install_skill`:
+`{ skill: "defaults" }` for the default set, or a skill's name for one more. Run the
+commands it returns in the project root: they pin the skills CLI with `mise use` and
+run it with `mise exec`. Review and commit `skills-lock.json`,
+`.agents/skills/`, and any agent-specific skill directories the CLI wrote. Keep
+deliberate extras and newer pins the project already has; compare source, path, and
+ref, not just names. Upgrade later the same way and commit the result.
 
-Adapt `mise.toml` from the standards repository's default-project template
-(`handbook/project-setup.md`), rather than maintaining a second setup recipe.
-Keep `install`, `dev`, `lint`, `test`, `deploy`, `setup`,
-`secrets:check`, and `secrets:list`. `setup` checks the injected bootstrap token;
-it does not retrieve a person's login or write a token file. `.fnox/env` loading
-is only a local-development fallback, not a cloud prerequisite.
+### AGENTS.md
 
-Keep lint/test offline and credential-free where feasible; do not hide `fnox check`
-inside lint. Preserve failing exit codes. Use POSIX `set -eu` for inline tasks;
-tasks needing Bash features such as `pipefail` declare a Bash shebang. A build-only
-task is not a deployment. Keep an existing pnpm lock frozen; never retry a failed
-frozen install without the lock. For a genuinely new manifest, create and review
-the lock once before committing it.
+Merge, do not replace. It should state:
 
-### 6. Trust mise config
+- the product, stack, package manager, and supported cloud workspace;
+- the task commands (`mise trust`, `mise install`, `mise run install`, then `lint`, `test`);
+- the secret-file preflight above and where the bootstrap token comes from;
+- that tools come from `mise use` and skills are installed with the skills CLI and committed;
+- product maturity as not yet assessed until the owner approves a value, date, and
+  rationale (`handbook/release.md`);
+- where the issue workflow lives (`handbook/work.md`) and any non-GitHub tracker.
 
-`mise trust` — skip this and the project is unusable for the next person.
+### .gitignore
 
-### 7. Initialize the package manager
+Merge these rules: `.fnox/`, `.env`, `.env.*`, `*.env`, `*.env.local` with
+`!.env.example` (placeholders only), `.pi/sessions/`, `.pi/npm/`, `.pi/git/`, plus the
+stack's build output and dependency directories. Do not ignore `.agents/skills/` or
+agent skill directories such as `.claude/skills/`; they are committed.
 
-For a JavaScript/TypeScript project, write the actual `package.json`, run `pnpm install`
-once to create the lock, and review any dependencies needing build scripts with
-`pnpm approve-builds`. Do not create a Node application manifest for a non-Node
-project just to satisfy the baseline; adapt tasks to its real tooling instead.
+### Testing record and CI
 
-### 8. Configure secrets (fnox + 1Password)
+Write `docs/testing.md` and `.github/workflows/ci.yml` from `recipes/ci.md`. Keep its
+five required headings; `N/A` means inapplicable, not unconfigured. Do not claim branch
+protection is configured because a workflow exists.
 
-When secrets are needed, write `fnox.toml` declaring the provider and secrets against a
-dedicated project vault (`<Client> - <Project>` or `<Client>`) in TheFocus.AI's company
-1Password Business account (`thefocusai.1password.com`). Never use a personal 1Password
-account (`my.1password.com`) or built-in `Private`, `Personal`, `Employee`, `Shared`, or
-`default` vaults. Declare the API keys the project will need. **Never write actual secret
-values** — only the mappings to 1Password items.
+## 4. Verify and hand off
 
-A person retrieves the scoped bootstrap token through their seat in `thefocusai.1password.com`
-(always passing `--account thefocusai.1password.com` on interactive `op` commands) and
-supplies it through the project's cloud secret settings. Run `mise run setup` for
-bootstrap verification, then `mise run secrets:check` for access. Do not print the token
-or persist it into a reusable image. Before any secret-file write, perform the
-ignore/tracked-file preflight in the template's `AGENTS.md`.
+Check `mise ls --current` lists every tool the project uses, then run the project's
+install, lint, and test tasks with `mise run` in its cloud workspace and check that
+failures propagate. Resolve secrets only when authorized, with `fnox check`, never by
+printing values. Do not deploy as a verification step.
 
-### 9. Install skills
-
-Copy the locked `skills-lock.json` from the standards repo's default-project template
-and `scripts/restore-skills.mjs` from the standards repo's `scripts/` directory (the
-bootstrap script does both). Then `mise run install` runs
-`node scripts/restore-skills.mjs`; `mise install` only installs tools. For additions
-or updates, follow `handbook/skills.md`: select a reviewed published full commit SHA, install
-only named skills with `skills add` from that immutable tree URL, and verify the
-result before committing the lock. Moving branch refs are rejected by the helper.
-Do not run `skills add mattpocock/skills -y` or `skills add cursor/plugins -y` bare —
-both pull extras outside the standard set (`handbook/skills.md`). The locked set includes
-Focus-owned skills, Matt Pocock's planning workflow, firecrawl, and canonical
-pstack skills. For `tdd`/`teach` collisions, retain the lock's chosen source and
-follow `handbook/skills.md`'s explicit alternative-selection procedure.
-
-### 10. Testing record and CI (`handbook/release.md`)
-
-Copy from the standards default-project template (or write them by hand):
-
-- `docs/testing.md` — five required headings (`## Checks`, `## Preview verification`,
-  `## Benchmarks and thresholds`, `## Sign-off gates`, `## Alerting`). Mark genuinely
-  inapplicable sections `N/A`; missing applicable configuration is an open gap.
-  In particular, default-branch CI without failure routing is not `N/A` alerting.
-- `.github/workflows/ci.yml` — on `pull_request` and `push` to `main`, run
-  `mise run install`, `mise run lint`, and `mise run test`.
-
-When the project later adds a web preview or data/model evals, fill those sections
-and add `preview.yml` / eval workflows per
-`recipes/ci.md`.
-Do not claim branch protections are configured merely because a workflow exists.
-Keep maturity unassessed until an owner approves its value, date, and rationale.
-Use production-like previews with documented differences and protected data;
-OAuth applications are per client, and no separate staging environment is required.
-
-### 11. Write AGENTS.md
-
-Adapt `AGENTS.md` from the standards repository's default-project template. Keep cloud-first development,
-the secret-file preflight, mise-managed tooling, required tasks, fnox, the skill
-set, and TypeScript + pnpm. Add the project's stack and cloud bootstrap path.
-
-### 12. Write .gitignore
-
-Use `.gitignore` from the standards repository's default-project template, merging into an existing file rather
-than replacing its rules. Confirm secret paths are ignored and untracked and
-placeholder-only `.env.example` files remain trackable.
-
-### 13. Write project configs
-
-Write only configs the selected stack needs: for example, strict `tsconfig.json`
-with the chosen runtime's target and module resolution, then framework-specific
-config (electron-vite, next.config). Do not apply bundler settings to a plain Node CLI.
-
-### 14. Verify
-
-- [ ] `mise ls --current` shows all tools
-- [ ] `mise tasks` shows install/dev/lint/test/deploy
-- [ ] `.pi/settings.json` lists the extensions selected from `handbook/development.md` in `packages`
-- [ ] `.agents/skills/` has the locked skills
-- [ ] `AGENTS.md` exists and is adapted for this project
-- [ ] `fnox.toml` declares provider and secrets when needed, with no values
-- [ ] `.gitignore` covers generated and secret paths
-- [ ] The selected package manager shows the intended dependencies installed
-- [ ] Actual lint/test commands were run; missing app checks remain explicit gaps
-- [ ] Cloud platforms are listed as supported only after their bootstrap is verified
-- [ ] Testing/release records distinguish configured checks from external approval gaps
-
-Run the checklist and report exact commands/results. A successful file copy or
-dependency install is not a passing application test suite or a verified deployment.
-
-## What NOT to do
-
-- **No application source code** — no main process, renderer, components, or routes.
-- **No global installs** — not `npm install -g`, `pip install`, `brew install`, or
-  `npx -y ... init`.
-- **Never hand-edit mise.toml to add a tool** — always `mise use`, so the pin is real.
-- **Never hardcode a secret.** Declare it in `fnox.toml`; the value lives in 1Password.
-- **Never skip `mise trust`.**
+Report the standards revision, changed paths, commands with results, remaining gaps and
+exceptions, and decisions the owner still has to make. Installing tools is not a
+passing test suite, and an audit grants no permission to merge, deploy, or adopt a
+Draft page.

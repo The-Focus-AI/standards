@@ -14,9 +14,48 @@ Every repository carries `docs/testing.md` with five required level-two
 headings (`## Checks`, `## Preview verification`, `## Benchmarks and thresholds`,
 `## Sign-off gates`, `## Alerting`). Mark a section `N/A` when it does not apply.
 
-Copy `templates/default-project/docs/testing.md` and fill in the project's
-actual checks, evidence, and approvers. That is the maintained generic template.
-Set project thresholds from evidence and explicit approval, not copied numbers.
+Start from this record and fill in the project's actual checks, evidence, and
+approvers. Set project thresholds from evidence and explicit approval, not copied numbers.
+
+```markdown
+# Testing
+
+This file is the repository's testing and release record (`handbook/release.md`).
+Mark a section `N/A` only when it does not apply, not when it is unconfigured.
+
+## Checks
+
+| Check | Workflow / Runner | Trigger | Class | Fingerprint | Owner |
+| --- | --- | --- | --- | --- | --- |
+| `lint` | `.github/workflows/ci.yml` (`check`) | `pull_request`, `push` (`main`) | blocking | `fp:ci:ci.yml:check` | repo |
+| `test` | `.github/workflows/ci.yml` (`check`) | `pull_request`, `push` (`main`) | blocking | `fp:ci:ci.yml:check` | repo |
+
+Branch protection is not configured by this file. An authorized owner should
+require the blocking `check` job, not advisory jobs.
+
+## Preview verification
+
+N/A until the project has a web surface; a web project without preview
+verification has a gap. When applicable, record the platform, the `preview/e2e`
+status on the head SHA, the smoke/e2e command, and evidence.
+
+## Benchmarks and thresholds
+
+N/A until the repository produces data or model behavior. When applicable, record
+the dataset, metric, committed baseline, routing bands, approver, and date.
+
+## Sign-off gates
+
+N/A until a release path exists. Then record the profile chosen from the
+owner-approved maturity in `AGENTS.md`, its checks, evidence, approver, and
+approval location, plus any explicit delegation and its limits.
+
+## Alerting
+
+Not configured: an open gap once CI runs on the default branch. Record the Slack
+channel and bot-token secret names in `fnox.toml`, deduplicated issues by
+fingerprint, threaded notifications, and recovery comments before claiming it works.
+```
 
 Use the owner-approved maturity recorded in `AGENTS.md` to select the release
 profile in `handbook/release.md`; keep the actual checks and approval record in

@@ -3,7 +3,7 @@
 // resources/read, restricted to each skill's manifest.
 
 import { readFile } from "node:fs/promises";
-import { join } from "node:path";
+import { join, posix } from "node:path";
 import { z } from "zod";
 import { readFileSync } from "node:fs";
 import { listStandardFiles, standardPath } from "./standards.mjs";
@@ -21,7 +21,7 @@ export const INSTRUCTIONS = [
   `TheFocus.AI engineering skills (project setup, standards, research, reports, decks, design): call list_skills, then read_skill and follow the skill it returns.`,
   `Files a skill names under handbook/, recipes/, templates/, or scripts/ belong to The-Focus-AI/standards and are not on the user's machine. ` +
     `read_skill lists them first with how to fetch them, over read_standard or https://standards.thefocus.ai/<path>; never search the local disk for a clone.`,
-  `To keep a skill in the user's project, call install_skill and run the command it returns.`,
+  `To keep skills in the user's project, call install_skill ("defaults" for the default project set, or a skill name), run the commands it returns, and commit the result.`,
 ].join("\n");
 
 /** The skills CLI version the standards pin in mise.toml. */
@@ -31,7 +31,7 @@ const SITE = "https://standards.thefocus.ai";
 
 /**
  * The served standards files a text names: exact file paths, plus every file under a
- * named directory of two or more segments, such as templates/default-project. Scripts
+ * named directory of two or more segments, such as templates/access-map. Scripts
  * named are scanned once more, so the files they read come along. Only directories
  * that exist solely in the standards count; names such as AGENTS.md, mise.toml, or
  * docs/testing.md usually mean the caller's own project.
@@ -100,6 +100,17 @@ export function registerSkillTools(server, catalog, skillsDir, standardsDir, ref
   // takes instructions only in its constructor; set the field initialize and discover read.
   server.server._instructions = INSTRUCTIONS;
   const served = listStandardFiles(standardsDir);
+  // The default skill set is the standards repository's root lock. Owned skills install
+  // from the commit this server serves; external ones from their locked source and ref.
+  const OWN = "The-Focus-AI/standards";
+  const locked = Object.entries(JSON.parse(readFileSync(join(standardsDir, "skills-lock.json"), "utf8")).skills);
+  const defaults = locked.map(([name]) => name).sort();
+  const installSource = (name) => {
+    const entry = locked.find(([n]) => n === name)?.[1];
+    if (byName.has(name) && ref) return { source: OWN, ref, dir: "skills" };
+    if (entry && entry.source !== OWN) return { source: entry.source, ref: entry.ref, dir: posix.dirname(posix.dirname(entry.skillPath)) };
+    return null;
+  };
   const note = (body) =>
     sourcesNote(referencedStandards(body, served, (path) => readFileSync(join(standardsDir, path), "utf8")));
 
@@ -115,11 +126,17 @@ export function registerSkillTools(server, catalog, skillsDir, standardsDir, ref
     async () => {
       const lines = [...byName.values()].map((entry) => {
         const files = Array.isArray(entry.resources) ? entry.resources.length : 0;
-        return `- ${entry.frontmatter.name}: ${entry.frontmatter.description} (${files} file${files === 1 ? "" : "s"})`;
+        const mark = defaults.includes(entry.frontmatter.name) ? " [default]" : "";
+        return `- ${entry.frontmatter.name}${mark}: ${entry.frontmatter.description} (${files} file${files === 1 ? "" : "s"})`;
       });
+      const external = locked.filter(([name, entry]) => entry.source !== OWN && !byName.has(name));
       return text(
         `${lines.length} skills from standards.thefocus.ai. Read one with ${READ_SKILL}({ skill: "<name>" }); ` +
-          `a skill's SKILL.md names any supporting files, which ${READ_SKILL} reads with { skill, path }.\n\n${lines.join("\n")}`,
+          `a skill's SKILL.md names any supporting files, which ${READ_SKILL} reads with { skill, path }.\n\n${lines.join("\n")}\n\n` +
+          `Default set for a project: ${defaults.join(", ")}. Install it all with ${INSTALL_SKILL}({ skill: "defaults" }). ` +
+          `The external defaults are not readable here; install them: ` +
+          external.map(([name, entry]) => `${name} (${entry.source})`).join(", ") +
+          ".",
       );
     },
   );
@@ -187,11 +204,12 @@ export function registerSkillTools(server, catalog, skillsDir, standardsDir, ref
     {
       title: "Install a TheFocus.AI skill",
       description:
-        "Get the command that installs a skill into the current project with the skills CLI, pinned to the commit " +
-        "this server serves, so the project's skills-lock.json records it. Run the command it returns in the project " +
-        "root. Use this when the user wants the skill kept in the project; use read_skill to only follow it now.",
+        "Get the commands that install skills into the current project with the skills CLI, pinned to reviewed " +
+        "commits, so the project's skills-lock.json records them. Pass \"defaults\" for the default project set, or one " +
+        "skill's name. Run the commands it returns in the project root and commit the result. Use this when the user " +
+        "wants skills kept in the project; use read_skill to only follow one now.",
       inputSchema: z.object({
-        skill: z.string().describe("Skill name from list_skills, such as setup-project"),
+        skill: z.string().describe('"defaults", or a skill name from list_skills, such as setup-project'),
         agent: z
           .string()
           .optional()
@@ -200,22 +218,42 @@ export function registerSkillTools(server, catalog, skillsDir, standardsDir, ref
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     async (args) => {
-      if (!byName.has(args.skill)) return text(`Unknown skill "${args.skill}". Available: ${[...byName.keys()].join(", ")}.`, true);
-      if (!ref) {
+      const names = args.skill === "defaults" ? defaults : [args.skill];
+      const known = new Set([...byName.keys(), ...defaults]);
+      if (!names.every((name) => known.has(name))) {
+        return text(`Unknown skill "${args.skill}". Available: defaults, ${[...known].sort().join(", ")}.`, true);
+      }
+      const sources = names.map((name) => [name, installSource(name)]);
+      if (sources.some(([, source]) => !source)) {
         return text(
           `This server does not know which commit it serves, so it cannot give a pinned install command. ` +
             `Follow handbook/skills.md (read_standard) to install ${args.skill} from a reviewed full commit SHA.`,
           true,
         );
       }
+      // One command per source tree, so the CLI fetches each repository once.
+      const groups = new Map();
+      for (const [name, { source, ref: at, dir }] of sources) {
+        const url = `https://github.com/${source}/tree/${at}/${dir}`;
+        groups.set(url, [...(groups.get(url) ?? []), name]);
+      }
       const agent = args.agent?.trim() || "<agent>";
-      const command = `npx -y ${SKILLS_CLI} add https://github.com/The-Focus-AI/standards/tree/${ref}/skills --skill ${args.skill} --agent ${agent} -y`;
+      const adds = [...groups].map(
+        ([url, skills]) => `add ${url} ${skills.map((n) => `--skill ${n}`).join(" ")} --agent ${agent} -y`,
+      );
+      // mise first: the project pins the skills CLI like every other tool (handbook/development.md).
+      const [cli, version] = SKILLS_CLI.split("@");
       return text(
-        `Run in the project root:\n\n${command}\n\n` +
+        `Run in the project root, with mise (install it with "curl https://mise.run | sh" if "command -v mise" finds nothing):\n\n` +
+          `mise use --pin npm:${cli}@${version}\n` +
+          adds.map((a) => `mise exec -- ${cli} ${a}`).join("\n") +
+          `\n\n` +
           (agent === "<agent>" ? `Replace <agent> with this host's skills CLI agent name, such as pi, claude-code, or amp.\n` : "") +
-          `In a project with mise, run the pinned CLI instead: replace "npx -y ${SKILLS_CLI}" with "mise exec -- skills". ` +
-          `The command copies the skill into the agent's skills directory and records source The-Focus-AI/standards at ` +
-          `ref ${ref} in skills-lock.json; review and commit both. Do not copy the files by hand.`,
+          `Only where mise cannot be used, run "npx -y ${SKILLS_CLI}" in place of "mise exec -- ${cli}". ` +
+          `The commands copy the skills into the agent's skills directory and record each source and full commit ref in ` +
+          `skills-lock.json. Review and commit skills-lock.json, .agents/skills/, and any agent skill directory they wrote; ` +
+          `do not gitignore them, and do not copy skill files by hand.` +
+          (ref ? ` TheFocus.AI skills are pinned to the standards commit this server serves, ${ref}.` : ""),
       );
     },
   );
