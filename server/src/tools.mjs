@@ -238,13 +238,18 @@ export function registerSkillTools(server, catalog, skillsDir, standardsDir, ref
         groups.set(url, [...(groups.get(url) ?? []), name]);
       }
       const agent = args.agent?.trim() || "<agent>";
-      const commands = [...groups].map(
-        ([url, skills]) => `npx -y ${SKILLS_CLI} add ${url} ${skills.map((n) => `--skill ${n}`).join(" ")} --agent ${agent} -y`,
+      const adds = [...groups].map(
+        ([url, skills]) => `add ${url} ${skills.map((n) => `--skill ${n}`).join(" ")} --agent ${agent} -y`,
       );
+      // mise first: the project pins the skills CLI like every other tool (handbook/development.md).
+      const [cli, version] = SKILLS_CLI.split("@");
       return text(
-        `Run in the project root:\n\n${commands.join("\n")}\n\n` +
+        `Run in the project root, with mise (install it with "curl https://mise.run | sh" if "command -v mise" finds nothing):\n\n` +
+          `mise use --pin npm:${cli}@${version}\n` +
+          adds.map((a) => `mise exec -- ${cli} ${a}`).join("\n") +
+          `\n\n` +
           (agent === "<agent>" ? `Replace <agent> with this host's skills CLI agent name, such as pi, claude-code, or amp.\n` : "") +
-          `In a project with mise, run the pinned CLI instead: replace "npx -y ${SKILLS_CLI}" with "mise exec -- skills". ` +
+          `Only where mise cannot be used, run "npx -y ${SKILLS_CLI}" in place of "mise exec -- ${cli}". ` +
           `The commands copy the skills into the agent's skills directory and record each source and full commit ref in ` +
           `skills-lock.json. Review and commit skills-lock.json, .agents/skills/, and any agent skill directory they wrote; ` +
           `do not gitignore them, and do not copy skill files by hand.` +

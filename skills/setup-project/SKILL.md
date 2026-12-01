@@ -69,16 +69,26 @@ adoption behind explicit approval.
 
 ### Tooling and tasks
 
-- Add tools with `mise use --pin`, never by hand-editing `mise.toml` and never with
-  global installs. The standards repository's root `mise.toml` shows the reviewed
-  versions of fnox, op, skills, markdownlint-cli2, and pi.
+Install tools with mise; it is the only thing installed outside the project.
+
+1. If `command -v mise` finds nothing, install it with `curl https://mise.run | sh`
+   (into `~/.local/bin`, no root) and use `~/.local/bin/mise` until the shell picks it up.
+2. Add every tool with `mise use --pin <tool>@<version>`, which resolves the version,
+   installs it, and writes `[tools]` in `mise.toml`. Never write `[tools]` entries by
+   hand, never type a version you have not seen mise resolve, and never install
+   project tools with `npm install -g`, `brew`, `pip`, or `npx`.
+3. Take versions from the standards repository's root `mise.toml` (reviewed pins of
+   node, fnox, op, skills, markdownlint-cli2, and pi). For a tool it does not list, run
+   `mise use --pin <tool>` and keep the version mise resolved, such as `npm:pnpm`.
+4. Run tools through mise (`mise exec -- <tool>` or `mise run <task>`), and run
+   `mise trust` after reading the configuration.
+
 - Provide the tasks in `handbook/development.md`: `install`, `dev`, `lint`, `test`,
   `deploy`, plus `setup`, `secrets:check`, and `secrets:list` when the project has
   secrets. Copy the `setup` task from `recipes/fnox.md`.
 - `lint`, `test`, and `deploy` fail until they run real checks or a documented release
   path; a non-deploying repository records why in `deploy`. No application yet is an
   honest gap, not a fake test.
-- Run `mise trust` after reading the configuration.
 - For a JavaScript/TypeScript project use pnpm with a committed lock. Do not create a
   Node manifest for a non-Node project.
 
@@ -103,7 +113,8 @@ provision, move, or delete secrets without explicit approval.
 Skills are committed to the project, not restored on clone. Call `list_skills` to see
 what is available and which skills are defaults, then install with `install_skill`:
 `{ skill: "defaults" }` for the default set, or a skill's name for one more. Run the
-command it returns in the project root. Review and commit `skills-lock.json`,
+commands it returns in the project root: they pin the skills CLI with `mise use` and
+run it with `mise exec`. Review and commit `skills-lock.json`,
 `.agents/skills/`, and any agent-specific skill directories the CLI wrote. Keep
 deliberate extras and newer pins the project already has; compare source, path, and
 ref, not just names. Upgrade later the same way and commit the result.
@@ -135,7 +146,8 @@ protection is configured because a workflow exists.
 
 ## 4. Verify and hand off
 
-Run the project's install, lint, and test tasks in its cloud workspace and check that
+Check `mise ls --current` lists every tool the project uses, then run the project's
+install, lint, and test tasks with `mise run` in its cloud workspace and check that
 failures propagate. Resolve secrets only when authorized, with `fnox check`, never by
 printing values. Do not deploy as a verification step.
 

@@ -12,10 +12,12 @@ project's agent instructions, with the supported verification path.
 
 ## Keep tooling in mise
 
-Declare project runtimes and CLIs through `mise use`; pin the versions actually
-tested. Do not depend on global npm, pip, or Homebrew installations. Use the
-project's package manager and committed dependency lock. A failed frozen install
-is an error to diagnose, not permission to retry without the lock.
+mise is the one tool installed outside the project; where it is missing, install
+it with `curl https://mise.run | sh`. Declare project runtimes and CLIs through
+`mise use --pin`, including the skills CLI; pin the versions actually tested. Do
+not depend on global npm, pip, or Homebrew installations. Use the project's
+package manager and committed dependency lock. A failed frozen install is an error
+to diagnose, not permission to retry without the lock.
 
 ```sh
 mise trust

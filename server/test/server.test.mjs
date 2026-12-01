@@ -325,11 +325,13 @@ test("install_skill returns pinned skills CLI commands for one skill or the defa
   try {
     const pi = await install({ skill: "setup-project", agent: "pi" });
     assert.ok(!pi.isError);
+    // mise pins the CLI in the project first, then runs it.
     assert.ok(
       pi.text.includes(
-        `npx -y skills@1.7.4 add https://github.com/The-Focus-AI/standards/tree/${REF}/skills --skill setup-project --agent pi -y`,
+        `mise use --pin npm:skills@1.7.4\nmise exec -- skills add https://github.com/The-Focus-AI/standards/tree/${REF}/skills --skill setup-project --agent pi -y\n`,
       ),
     );
+    assert.match(pi.text, /curl https:\/\/mise\.run \| sh/);
     assert.ok(!pi.text.includes("<agent>"));
 
     const unnamed = await install({ skill: "focus-ai-brand" });
@@ -341,9 +343,9 @@ test("install_skill returns pinned skills CLI commands for one skill or the defa
     const lock = JSON.parse(await readFile(`${repoDir}/skills-lock.json`, "utf8")).skills;
     const defaults = await install({ skill: "defaults", agent: "pi" });
     assert.ok(!defaults.isError);
-    const add = (url, ...names) => `npx -y skills@1.7.4 add ${url} ${names.map((n) => `--skill ${n}`).join(" ")} --agent pi -y`;
+    const add = (url, ...names) => `mise exec -- skills add ${url} ${names.map((n) => `--skill ${n}`).join(" ")} --agent pi -y`;
     assert.deepEqual(
-      defaults.text.split("\n").filter((line) => line.startsWith("npx ")),
+      defaults.text.split("\n").filter((line) => line.startsWith("mise exec ")),
       [
         add(`https://github.com/mattpocock/skills/tree/${lock.grilling.ref}/skills/engineering`, "domain-modeling", "grill-with-docs"),
         add(`https://github.com/mattpocock/skills/tree/${lock.grilling.ref}/skills/productivity`, "grilling"),
