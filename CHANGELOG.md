@@ -8,6 +8,16 @@ Subscribe via [the RSS feed](https://standards.thefocus.ai/feed.xml) to consume 
 entries in Focus.AI Labs or any feed reader. Formatting, typo, and lint-only commits
 are omitted.
 
+## 2026-12-01 — Vendor third-party skills
+
+The 88 third-party skills of the former lock (Matt Pocock's, pstack, Firecrawl,
+`find-skills`, and `swiss-design`) are now under `skills/`, copied unchanged from their
+locked commits with their licenses, so the MCP server serves and installs them like
+owned skills. pstack's `tdd` and `teach` are `pstack-tdd` and `pstack-teach`.
+`spec-distill` and `spec-verify` stay in session-spec-verify.
+
+- [Skill provenance](skills/VENDORED.md)
+
 ## 2026-12-01 — Set up projects through MCP; commit installed skills
 
 `setup-project` now works in the project itself: connected to the standards MCP
