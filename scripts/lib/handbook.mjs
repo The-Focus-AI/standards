@@ -2,7 +2,7 @@ import { readFileSync, readdirSync, existsSync, statSync } from "node:fs";
 import { join, dirname, resolve, relative } from "node:path";
 import { parseYaml, splitFrontmatter } from "./yaml.mjs";
 import { blocks, slugify, renderBlock } from "./markdown.mjs";
-import { readLock } from "../restore-skills.mjs";
+import { readLock } from "./skills-lock.mjs";
 
 export const SITE_URL = "https://standards.thefocus.ai";
 export const sourceUrl = (path, directory = false) =>

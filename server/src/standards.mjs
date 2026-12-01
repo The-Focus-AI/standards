@@ -1,5 +1,5 @@
 // The repository files skills may reference by repo-relative path, such as
-// handbook/project-setup.md or scripts/setup-default-project.sh. Skills are written
+// handbook/project-setup.md or recipes/fnox.md. Skills are written
 // to run inside a clone of The-Focus-AI/standards; read_standard serves these files
 // to hosts that only received the skill.
 

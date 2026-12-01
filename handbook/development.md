@@ -23,14 +23,15 @@ mise install
 mise run install
 ```
 
-Trust configuration only after reading it. Installation restores dependencies
-and [locked skills](skills.md), not credentials or a person's login session.
+Trust configuration only after reading it. Installation installs dependencies,
+not credentials or a person's login session. [Skills](skills.md) are committed to
+the repository, so a fresh checkout already has them and `install` does not fetch them.
 
 ## Give every repository the same entry points
 
 | Task | Contract |
 | --- | --- |
-| `install` | Install from the reviewed lock and restore verified skills. Fail on incomplete restoration. |
+| `install` | Install dependencies from the reviewed lock. Fail rather than retry without it. |
 | `dev` | Start the development workflow using repository-owned configuration. |
 | `lint` | Run the actual static checks. Preserve their exit status. |
 | `test` | Exercise observable behavior and fail on regression. An empty suite is not success. |
@@ -52,8 +53,8 @@ the repository. Use the cloud platform's supervised service mechanism so
 processes survive workspace lifecycle events. Publish the authenticated portal
 or preview URL, not an inaccessible sandbox-local address.
 
-Use the [default project configuration](../templates/default-project/) as the
-starting point for agent instructions and CI. For pi, the maintained package
+The `setup-project` skill adds agent instructions, tasks, and CI to a project
+([Start or update a project](project-setup.md)). For pi, the maintained package
 selection is [.pi/settings.json](../.pi/settings.json); do not copy a second
 extension inventory into a guide. Keep sessions under ignored `.pi/sessions/`.
 

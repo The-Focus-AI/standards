@@ -15,8 +15,8 @@ Use `docs/testing.md` with five sections: Checks, Preview verification, Benchmar
 and thresholds, Sign-off gates, and Alerting. Record actual checks, evidence,
 owners, and gaps. `N/A` means inapplicable, not unconfigured.
 
-The [default testing record](../templates/default-project/docs/testing.md) and
-[CI procedure](../recipes/ci.md) provide working starting points. Copying a
+The [CI recipe](../recipes/ci.md) provides a working testing record and workflow
+to start from. Copying a
 workflow does not configure branch protection or prove that CI ran.
 
 ## Verify what will run

@@ -215,25 +215,23 @@ test("hosts without the Skills extension list and read skills through fallback t
     assert.match(client.getInstructions()?.split("\n")[0] ?? "", /^TheFocus\.AI engineering skills .*call list_skills, then read_skill/);
 
     const list = await call("list_skills", {});
-    assert.match(list.text, /^- setup-project: /m);
+    assert.match(list.text, /^- setup-project \[default\]: /m);
+    assert.match(list.text, /^- focus-ai-brand: /m);
+    assert.match(list.text, /Default set for a project: domain-modeling, grill-with-docs, grilling, setup-project, spec-distill, spec-verify, work-next-issue\./);
     assert.match(list.text, /^- focus-ai-brand: .*\(\d+ files\)$/m);
 
     const skillMd = await call("read_skill", { skill: "setup-project" });
     assert.ok(skillMd.text.includes(await readFile(`${skillsDir}/setup-project/SKILL.md`, "utf8")));
     assert.match(skillMd.text, /uri="skill:\/\/setup-project\/SKILL\.md"/);
-    // Repository files the skill names are listed first, with how to reach them; a
-    // script brings the template files it copies, and the user's own paths stay out.
+    // Standards files the skill names are listed first with how to reach them; the
+    // project's own paths (AGENTS.md, mise.toml, docs/testing.md) stay out.
     const [note] = skillMd.text.split("<skill-file");
     assert.match(note, /do not search the filesystem/);
-    for (const path of ["handbook/project-setup.md", "scripts/setup-default-project.sh", "templates/default-project/mise.toml"]) {
-      assert.ok(note.includes(` ${path} `), path);
+    for (const path of ["handbook/project-setup.md", "handbook/skills.md", "recipes/fnox.md", "recipes/ci.md"]) {
+      assert.ok(note.includes(`\n- ${path}\n`), path);
     }
-    assert.ok(!/ (AGENTS\.md|mise\.toml|docs\/testing\.md) /.test(note.match(/for p in (.*); do/)[1]));
-    assert.match(note, /for p in .*templates\/default-project\/\.pi\/settings\.json.*curl -fsSL --create-dirs -o "\$STANDARDS\/\$p" "https:\/\/standards\.thefocus\.ai\/\$p"/);
-    // One download serves reading and running; the example runs the shell script with bash.
-    assert.match(note, /Do not also fetch them with read_standard/);
-    assert.match(note, /Run a script as bash "\$STANDARDS\/scripts\/setup-default-project\.sh" <args>/);
-    assert.ok(!note.includes('bash "$STANDARDS/scripts/restore-skills.mjs"'));
+    assert.ok(!/^- (AGENTS\.md|mise\.toml|docs\/testing\.md)$/m.test(note));
+    assert.ok(!note.includes("curl"), "setup-project runs no standards script");
 
     // A skill that names standards pages but no script is pointed at read_standard.
     const [workNote] = (await call("read_skill", { skill: "work-next-issue" })).text.split("<skill-file");
@@ -283,12 +281,17 @@ test("read_standard serves the repository files skills reference, and nothing el
     return { text: result.content.map((c) => c.text).join(""), isError: result.isError === true };
   };
   try {
-    // setup-project references all three; the read must be the file at this commit.
-    for (const path of ["handbook/project-setup.md", "scripts/setup-default-project.sh", "templates/default-project/AGENTS.md", "./skills-lock.json"]) {
+    // Pages, scripts, templates, and root files; the read must be the file at this commit.
+    for (const path of ["handbook/project-setup.md", "scripts/sync-secrets.mjs", "templates/access-map.example.md", "./skills-lock.json"]) {
       const file = await read(path);
       assert.ok(!file.isError, path);
       assert.ok(file.text.includes(await readFile(`${repoDir}/${path}`, "utf8")), path);
     }
+    // A page that runs a standards script gets one download command and a node example.
+    const [vercelNote] = (await read("recipes/vercel.md")).text.split("<standards-file");
+    assert.match(vercelNote, /for p in .*scripts\/sync-secrets\.mjs.*curl -fsSL --create-dirs -o "\$STANDARDS\/\$p" "https:\/\/standards\.thefocus\.ai\/\$p"/);
+    assert.match(vercelNote, /Do not also fetch them with read_standard/);
+    assert.match(vercelNote, /Run a script as node "\$STANDARDS\/scripts\/sync-secrets\.mjs" <args>/);
     for (const path of [
       ".env.local",
       "handbook/../.env.local",
@@ -307,12 +310,12 @@ test("read_standard serves the repository files skills reference, and nothing el
   }
 
   const rows = (await store.usage()).slice(before).filter((u) => u.method === "tools/call:read_standard");
-  assert.equal(rows.length, 11);
+  assert.equal(rows.length, 12);
   assert.equal(rows[0].uri, "standards:handbook/project-setup.md");
   assert.ok(rows.every((u) => !u.skill_load));
 });
 
-test("install_skill returns a skills CLI command pinned to the served commit", async () => {
+test("install_skill returns pinned skills CLI commands for one skill or the default set", async () => {
   const before = (await store.usage()).length;
   const client = await connect((await signIn()).access_token);
   const install = async (args) => {
@@ -333,6 +336,27 @@ test("install_skill returns a skills CLI command pinned to the served commit", a
     assert.match(unnamed.text, /--skill focus-ai-brand --agent <agent> -y/);
     assert.match(unnamed.text, /Replace <agent>/);
 
+    // The default set: one command per source tree, owned skills at the served commit,
+    // external ones (including the two grill-with-docs calls) at their locked refs.
+    const lock = JSON.parse(await readFile(`${repoDir}/skills-lock.json`, "utf8")).skills;
+    const defaults = await install({ skill: "defaults", agent: "pi" });
+    assert.ok(!defaults.isError);
+    const add = (url, ...names) => `npx -y skills@1.7.4 add ${url} ${names.map((n) => `--skill ${n}`).join(" ")} --agent pi -y`;
+    assert.deepEqual(
+      defaults.text.split("\n").filter((line) => line.startsWith("npx ")),
+      [
+        add(`https://github.com/mattpocock/skills/tree/${lock.grilling.ref}/skills/engineering`, "domain-modeling", "grill-with-docs"),
+        add(`https://github.com/mattpocock/skills/tree/${lock.grilling.ref}/skills/productivity`, "grilling"),
+        add(`https://github.com/The-Focus-AI/standards/tree/${REF}/skills`, "setup-project", "work-next-issue"),
+        add(`https://github.com/The-Focus-AI/session-spec-verify/tree/${lock["spec-verify"].ref}/skills`, "spec-distill", "spec-verify"),
+      ],
+    );
+    assert.match(defaults.text, /commit skills-lock\.json, \.agents\/skills\//);
+
+    // An external default installs on its own from its locked source.
+    const grilling = await install({ skill: "grilling", agent: "pi" });
+    assert.ok(grilling.text.includes(add(`https://github.com/mattpocock/skills/tree/${lock.grilling.ref}/skills/productivity`, "grilling")));
+
     const unknown = await install({ skill: "no-such-skill" });
     assert.ok(unknown.isError);
     assert.match(unknown.text, /Available: .*setup-project/);
@@ -346,6 +370,8 @@ test("install_skill returns a skills CLI command pinned to the served commit", a
     [
       ["install:setup-project", false, "4242"],
       ["install:focus-ai-brand", false, "4242"],
+      ["install:defaults", false, "4242"],
+      ["install:grilling", false, "4242"],
       ["install:no-such-skill", false, "4242"],
     ],
   );
