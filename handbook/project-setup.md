@@ -1,12 +1,26 @@
 ---
-title: Start a project
-summary: Adapt a working baseline to the product, without inventing an application or passing tests.
+title: Start or update a project
+summary: Connect the standards MCP server in the project and let setup-project compare it with this handbook.
 status: Draft
 ---
 
-Start in a reproducible cloud workspace. Read the project brief and existing
-instructions before choosing tools or copying files. The baseline is input to
-an agent, not a completed project and not an excuse to overwrite existing work.
+Standards reach a project as knowledge, not as copied files. Open the project in a
+reproducible cloud workspace, connect the standards MCP server, and run the
+`setup-project` skill there. It inspects what the project already has, compares it with
+these pages, reports the gaps, and makes the changes you authorize. The same flow works
+for an empty directory and for an existing repository.
+
+## Connect and run setup-project
+
+1. Add `https://standards.thefocus.ai/mcp` to the agent host as a streamable HTTP MCP
+   server and sign in with GitHub when prompted.
+2. Ask the agent to use `setup-project` on the current project, with the brief or the
+   decisions you already know.
+3. Review its report. Approve the changes you want; a request to audit only stops at
+   the report.
+
+Without MCP, give the agent the prompt in [Update a project](update-project.md). It
+reads the same pages over HTTP.
 
 ## Choose what the project needs
 
@@ -19,43 +33,19 @@ Postgres host for Vercel apps. These are Focus defaults, not A2A protocol requir
 Do not add a frontend framework, database, or Node application manifest to a
 project that does not need one. Record consequential exceptions in its agent guide.
 
-## Give an agent the brief
+## What a set-up project has
 
-From this repository, emit a self-contained handoff:
+- [Development tasks](development.md) in `mise.toml` for the actual stack, with tools
+  added through `mise use`.
+- [Secret boundaries](secrets.md) recorded before credentials are supplied, and the
+  `setup` task from [the fnox recipe](../recipes/fnox.md) when there are secrets.
+- [Skills](skills.md) installed with the skills CLI and committed: the defaults plus
+  any the project chose.
+- An `AGENTS.md` describing the stack, tasks, secret preflight, and owner-approved
+  maturity, which stays unassessed until the owner approves it.
+- CI and a [release record](release.md) from [the CI recipe](../recipes/ci.md).
 
-```sh
-scripts/setup-default-project.sh ../my-project --brief /path/to/brief.md --emit-prompt
-```
-
-This prints the brief, `setup-project` instructions, maintained baseline, and
-skill restore helper. It creates no target files, installs nothing, and invokes
-no agent. Keep secret values out of the brief. Use the output in the agent
-session already doing the work.
-
-To copy the baseline first:
-
-```sh
-scripts/setup-default-project.sh ../my-project --no-install
-```
-
-Existing files stay unchanged unless an operator explicitly requests `--force`.
-The source is [templates/default-project](../templates/default-project/).
-Generate the project-specific configuration from that baseline rather than
-maintaining another template in prose.
-
-## Adapt, then verify
-
-1. Configure the [development tasks](development.md) for the actual stack.
-2. Record [secret boundaries](secrets.md) before supplying credentials.
-3. Restore the reviewed [skills](skills.md), preserving deliberate source choices.
-4. Configure real CI and a [release record](release.md). Leave maturity unassessed
-   until the project owner approves it.
-5. Run install, lint, tests, and the production build/start path where applicable.
-   Inspect the app in the cloud workspace, not through a service on somebody's laptop.
-
-The copied lint, test, and deploy tasks deliberately fail until adapted.
-Report missing application tests as a gap. Do not add unconditional-success
-commands or fake tests to make the baseline green. Tool installation is not
-proof of application behavior, external branch protection, or deployment.
-
-For an existing repository, use [Update a project](update-project.md) instead.
+`lint`, `test`, and `deploy` fail until they run real checks or a documented release
+path. Report missing application tests as a gap. Do not add unconditional-success
+commands or fake tests to make a new project green. Tool installation is not proof of
+application behavior, branch protection, or deployment.

@@ -3,8 +3,6 @@ out/
 .vercel/
 dist/
 dist-installer/
-.agents
-agent/skills/
 .antigravitycli/
 .firecrawl/
 .fnox/

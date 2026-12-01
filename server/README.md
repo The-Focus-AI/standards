@@ -22,7 +22,7 @@ protocol `2026-07-28` with the 2025 fallback).
   skill's `SKILL.md` counts as a load either way. Failed reads never count.
 - **Repository files skills reference:** skills are written to run inside a clone of
   this repository and point at paths such as `handbook/project-setup.md` or
-  `scripts/setup-default-project.sh`. `read_standard({ path })` serves those files
+  `recipes/fnox.md`. `read_standard({ path })` serves those files
   from the same commit, limited to the allowlist in `src/standards.mjs` (text files
   under `handbook/`, `recipes/`, `evidence/`, `templates/`, `scripts/`, `docs/`,
   `.github/workflows/`, and named root files). The build also publishes them as
@@ -31,18 +31,26 @@ protocol `2026-07-28` with the 2025 fallback).
   `read_skill` and `read_standard` begin with a note that lists the standards files
   the text names (paths under `handbook/`, `recipes/`, `evidence/`, `templates/`, and
   `scripts/`, plus every file under a named directory such as
-  `templates/default-project`) and tells the model to read them with `read_standard`
+  `templates/access-map`) and tells the model to read them with `read_standard`
   or over HTTP instead of searching the filesystem for a clone. When a script is
   named, the files it reads are listed too, with a `curl` loop that downloads them all
-  into a temporary directory in their repository layout so the script runs from there.
-- **Installing a skill:** `install_skill({ skill, agent? })` returns the `skills add`
-  command that installs the skill into the caller's project, pinned to the full commit
-  SHA this deployment serves, so `skills-lock.json` records it like any other locked
-  skill. The server cannot write to the caller's disk; the agent runs the command. The
-  call is recorded as `tools/call:install_skill` with URI `install:<skill>`. Later use
-  of an installed skill reads local files and is not recorded. The commit comes from
-  `STANDARDS_REF`; the Vercel build sets it to the commit it built. Without it the
-  tool answers with an error instead of an unpinned command.
+  into a temporary directory in their repository layout so the script runs from there;
+  then the model reads the downloaded copies instead of calling `read_standard` too.
+- **MCP instructions:** `initialize` returns `INSTRUCTIONS` from `src/tools.mjs`. pi
+  shows only its first line before the model looks for tools, so that line names the
+  server's purpose and `list_skills` → `read_skill`. umwelten 0.7.2's
+  `createMcpServeMount` takes no `instructions` option, so `registerSkillTools` sets
+  the SDK field directly; the server test fails if an SDK upgrade stops sending it.
+- **Installing skills:** `install_skill({ skill, agent? })` returns the `skills add`
+  commands that install into the caller's project, one per source tree. `skill` is one
+  name or `"defaults"`, the set in the root `skills-lock.json`. Owned skills are pinned
+  to the commit this deployment serves (`STANDARDS_REF`, which the Vercel build sets);
+  external ones, such as `grilling` or `spec-verify`, to their locked source and ref.
+  `list_skills` marks the defaults. The server cannot write to the caller's disk; the
+  agent runs the commands and commits the result. Calls are recorded as
+  `tools/call:install_skill` with URI `install:<skill>`; later use of installed skills
+  reads local files and is not recorded. Without a served commit, owned installs answer
+  with an error instead of an unpinned command.
 
 ## Run and test
 

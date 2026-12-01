@@ -18,6 +18,5 @@ jobs:
       - run: mise run install
       - run: mise run lint
       - run: mise run test
-      - run: npm ci --prefix server
       - run: mise run server:test
       - run: mise run server:build
