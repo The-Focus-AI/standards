@@ -2,29 +2,29 @@
   "version": 1,
   "skills": {
     "domain-modeling": {
-      "source": "mattpocock/skills",
-      "ref": "a496f5513d4a4cf889bc48e189e579f4b0bdf6aa",
+      "source": "The-Focus-AI/standards",
+      "ref": "f1183ad6d1b1c23037e604e12461462e65e9bfe5",
       "sourceType": "github",
-      "skillPath": "skills/engineering/domain-modeling/SKILL.md",
-      "computedHash": "b3eb40152b81f0c98fd2095a023c019452dbdce56f7540cc67fece2972db8369"
+      "skillPath": "skills/domain-modeling/SKILL.md",
+      "computedHash": "2ec7bec3c1ce6d2d29c77a999e9da371416c97af0fda6a0a6d30ca51a85073c1"
     },
     "grill-with-docs": {
-      "source": "mattpocock/skills",
-      "ref": "a496f5513d4a4cf889bc48e189e579f4b0bdf6aa",
+      "source": "The-Focus-AI/standards",
+      "ref": "f1183ad6d1b1c23037e604e12461462e65e9bfe5",
       "sourceType": "github",
-      "skillPath": "skills/engineering/grill-with-docs/SKILL.md",
-      "computedHash": "35e62aa423aaeab6a414bcac273f56dfb17802ef2334b41b6a3b00f28196c8cf"
+      "skillPath": "skills/grill-with-docs/SKILL.md",
+      "computedHash": "967a9d7927558c9f0ffce8e02e56a82ac404c1f16b9c1d8b38beb52eb1ad52a3"
     },
     "grilling": {
-      "source": "mattpocock/skills",
-      "ref": "a496f5513d4a4cf889bc48e189e579f4b0bdf6aa",
+      "source": "The-Focus-AI/standards",
+      "ref": "f1183ad6d1b1c23037e604e12461462e65e9bfe5",
       "sourceType": "github",
-      "skillPath": "skills/productivity/grilling/SKILL.md",
-      "computedHash": "e40cc1d348f6d935e28f1e24474302d7368f0a400429271a43b35fe154891dc5"
+      "skillPath": "skills/grilling/SKILL.md",
+      "computedHash": "03d65d0473566562b08a27fe20c982e97cf00523c40e6010acbee89f7a26d652"
     },
     "setup-project": {
       "source": "The-Focus-AI/standards",
-      "ref": "ba40c5441138d2b25688245a96a7e568ce25d91c",
+      "ref": "f1183ad6d1b1c23037e604e12461462e65e9bfe5",
       "sourceType": "github",
       "skillPath": "skills/setup-project/SKILL.md",
       "computedHash": "1bf9239195dd78c1f3e709fea042146860774ff899db8b1cbadd77952ea7c7f8"
@@ -45,7 +45,7 @@
     },
     "work-next-issue": {
       "source": "The-Focus-AI/standards",
-      "ref": "ba40c5441138d2b25688245a96a7e568ce25d91c",
+      "ref": "f1183ad6d1b1c23037e604e12461462e65e9bfe5",
       "sourceType": "github",
       "skillPath": "skills/work-next-issue/SKILL.md",
       "computedHash": "5d9cc1326c4170afd6067234342cdc504cc211faf5e0e811f0e263a50c80d5bd"
