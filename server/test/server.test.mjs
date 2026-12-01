@@ -338,8 +338,9 @@ test("install_skill returns pinned skills CLI commands for one skill or the defa
     assert.match(unnamed.text, /--skill focus-ai-brand --agent <agent> -y/);
     assert.match(unnamed.text, /Replace <agent>/);
 
-    // The default set: one command per source tree, owned skills at the served commit,
-    // external ones (including the two grill-with-docs calls) at their locked refs.
+    // The default set: one command per source tree. Skills served here, including the
+    // vendored grill-with-docs and the two skills it calls, install at the served commit;
+    // the rest at their locked refs.
     const lock = JSON.parse(await readFile(`${repoDir}/skills-lock.json`, "utf8")).skills;
     const defaults = await install({ skill: "defaults", agent: "pi" });
     assert.ok(!defaults.isError);
@@ -347,17 +348,15 @@ test("install_skill returns pinned skills CLI commands for one skill or the defa
     assert.deepEqual(
       defaults.text.split("\n").filter((line) => line.startsWith("mise exec ")),
       [
-        add(`https://github.com/mattpocock/skills/tree/${lock.grilling.ref}/skills/engineering`, "domain-modeling", "grill-with-docs"),
-        add(`https://github.com/mattpocock/skills/tree/${lock.grilling.ref}/skills/productivity`, "grilling"),
-        add(`https://github.com/The-Focus-AI/standards/tree/${REF}/skills`, "setup-project", "work-next-issue"),
+        add(`https://github.com/The-Focus-AI/standards/tree/${REF}/skills`, "domain-modeling", "grill-with-docs", "grilling", "setup-project", "work-next-issue"),
         add(`https://github.com/The-Focus-AI/session-spec-verify/tree/${lock["spec-verify"].ref}/skills`, "spec-distill", "spec-verify"),
       ],
     );
     assert.match(defaults.text, /commit skills-lock\.json, \.agents\/skills\//);
 
-    // An external default installs on its own from its locked source.
-    const grilling = await install({ skill: "grilling", agent: "pi" });
-    assert.ok(grilling.text.includes(add(`https://github.com/mattpocock/skills/tree/${lock.grilling.ref}/skills/productivity`, "grilling")));
+    // A default served elsewhere installs on its own from its locked source.
+    const specVerify = await install({ skill: "spec-verify", agent: "pi" });
+    assert.ok(specVerify.text.includes(add(`https://github.com/The-Focus-AI/session-spec-verify/tree/${lock["spec-verify"].ref}/skills`, "spec-verify")));
 
     const unknown = await install({ skill: "no-such-skill" });
     assert.ok(unknown.isError);
@@ -373,7 +372,7 @@ test("install_skill returns pinned skills CLI commands for one skill or the defa
       ["install:setup-project", false, "4242"],
       ["install:focus-ai-brand", false, "4242"],
       ["install:defaults", false, "4242"],
-      ["install:grilling", false, "4242"],
+      ["install:spec-verify", false, "4242"],
       ["install:no-such-skill", false, "4242"],
     ],
   );

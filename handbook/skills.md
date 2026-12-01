@@ -13,7 +13,10 @@ The default set is the root lock: `setup-project` and `work-next-issue`,
 `grill-with-docs` with the `grilling` and `domain-modeling` skills it calls, and
 `spec-distill` and `spec-verify` from
 [session-spec-verify](https://github.com/The-Focus-AI/session-spec-verify).
-Everything else is optional and chosen per project. Presentation, brand, and
+Everything else is optional and chosen per project. Third-party skills (Matt
+Pocock's, pstack, Firecrawl, and others) are vendored under `skills/` with their
+licenses and provenance in [VENDORED.md](../skills/VENDORED.md), so they install
+from this repository like owned skills. Presentation, brand, and
 research capabilities stay optional; `pptx-decks` owns deck mechanics and
 `focus-ai-brand` supplies optional brand tokens.
 
@@ -74,7 +77,8 @@ MCP Skills extension, so hosts such as VS Code and Claude can discover and load 
 without installing files. People sign in with GitHub, and the server records
 who loaded which skill. It serves the same commit as the site. `list_skills` marks the
 default set, and `install_skill` returns pinned `skills add` commands for one skill or
-for the defaults, including the external ones, which it does not republish. The
+for the defaults. Skills outside this repository, such as `spec-verify`, install
+from their own locked source. The
 [server README](../server/README.md) covers running, testing, and deployment.
 
 ## Maintain an owned skill
