@@ -45,7 +45,7 @@ This guide owns bootstrap, fnox semantics, and the common sync contract.
 
 Work in the project's cloud workspace (`handbook/development.md`). Declare fnox and the
 1Password CLI in its mise configuration; use `mise use` when adding tools.
-The maintained versions are in `templates/default-project/mise.toml`.
+The reviewed versions are in this repository's root `mise.toml`.
 
 Run `mise trust` and `mise install` for the tools, then `mise run install` for
 project dependencies. fnox needs `op` on PATH, but an injected service-account
@@ -228,8 +228,72 @@ application environment. Without activation, wrap the application command in
 To run a workspace binary rather than a package script, use
 `pnpm --filter web exec tsx ...`, not `pnpm --filter web tsx ...`.
 
-Use the maintained `setup` task in `templates/default-project/mise.toml`. It is
-the one command that gets a checkout ready, and it is safe to run again at any time:
+Use this `setup` task. It is the one command that gets a checkout ready, and it is
+safe to run again at any time:
+
+```toml
+[tasks.setup]
+description = "Get this checkout ready: a working 1Password token, then a secrets check"
+run = '''
+set -eu
+if [ ! -f fnox.toml ]; then
+  echo "No fnox configuration yet; no token is needed."
+  exit 0
+fi
+OP_ACCOUNT_HOST="thefocusai.1password.com"
+OP_VAULT="<Client> - <Project>"
+OP_TOKEN_ITEM="<repo> service account token"
+
+case "$OP_ACCOUNT_HOST" in
+  my.1password.*|"")
+    echo "STOP: OP_ACCOUNT_HOST must be the company 1Password account (thefocusai.1password.com), never a personal my.1password.* account." >&2
+    exit 1 ;;
+esac
+case "$OP_VAULT" in
+  Private|Personal|Employee|Shared|default|"")
+    echo "STOP: OP_VAULT ('$OP_VAULT') must be a dedicated company project vault, never a personal or built-in vault." >&2
+    exit 1 ;;
+esac
+if grep -Eq '^[[:space:]]*vault[[:space:]]*=[[:space:]]*"(Private|Personal|Employee|Shared|default)"' fnox.toml || \
+   grep -Eq '^[[:space:]]*account[[:space:]]*=[[:space:]]*"my\.1password\.' fnox.toml; then
+  echo "STOP: fnox.toml points at a personal account or built-in vault; use a dedicated project vault in $OP_ACCOUNT_HOST." >&2
+  exit 1
+fi
+
+token_reads_vault() {
+  [ -n "${OP_SERVICE_ACCOUNT_TOKEN:-}" ] && env -u OP_ACCOUNT op vault get "$OP_VAULT" >/dev/null 2>&1
+}
+
+if token_reads_vault; then
+  echo "✓ The service account token can read the project vault."
+else
+  echo "No working token here; fetching it from the company 1Password account ($OP_ACCOUNT_HOST)..."
+  TOKEN="$(env -u OP_SERVICE_ACCOUNT_TOKEN op read "op://$OP_VAULT/$OP_TOKEN_ITEM/credential" --account "$OP_ACCOUNT_HOST" --no-newline 2>/dev/null || true)"
+  if [ -z "$TOKEN" ]; then
+    echo "Could not get the project token." >&2
+    echo "  Cloud workspace: set OP_SERVICE_ACCOUNT_TOKEN in the project's cloud secret settings to the value of '$OP_TOKEN_ITEM' from $OP_ACCOUNT_HOST, then restart the workspace." >&2
+    echo "  Your own machine: sign in to the company account ($OP_ACCOUNT_HOST, not my.1password.com) in the 1Password app, turn on its command-line integration, and ask an owner to add you to this project's group." >&2
+    exit 1
+  fi
+  git check-ignore -q -- .fnox/env || { echo "STOP: .fnox/env is not ignored by git; not writing a token." >&2; exit 1; }
+  if [ -n "$(git ls-files -- .fnox/env)" ]; then
+    echo "STOP: .fnox/env is tracked by git; not writing a token." >&2
+    exit 1
+  fi
+  umask 077
+  mkdir -p .fnox
+  chmod 700 .fnox
+  printf 'OP_SERVICE_ACCOUNT_TOKEN=%s\n' "$TOKEN" > .fnox/env
+  chmod 600 .fnox/env
+  export OP_SERVICE_ACCOUNT_TOKEN="$TOKEN"
+  token_reads_vault || { echo "The fetched token cannot read the project vault; tell the project owner." >&2; exit 1; }
+  echo "✓ Token saved to .fnox/env (ignored by git)."
+fi
+fnox check
+'''
+```
+
+What it does:
 
 - If the token in the environment can read the project vault, it changes nothing.
 - If there is no token, or the token no longer reads the vault, it fetches the

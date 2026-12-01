@@ -23,7 +23,7 @@ with a one-click Copy button on <https://standards.thefocus.ai> and
 ```text
 Update this repository using TheFocus.AI engineering handbook at https://standards.thefocus.ai (Markdown guide: https://standards.thefocus.ai/handbook/update-project.md; full Markdown bundle: https://standards.thefocus.ai/handbook.md; source repository: https://github.com/The-Focus-AI/standards).
 
-Read https://standards.thefocus.ai/handbook/update-project.md and https://standards.thefocus.ai/handbook.md, and fetch https://github.com/The-Focus-AI/standards main safely to record the revision and compare templates/default-project/ and skills-lock.json. Inspect this repo's instructions, tooling, skills, secrets, auth, CI, and deployment against the relevant handbook Markdown pages (https://standards.thefocus.ai/handbook/<topic>.md). Ensure 1Password secrets use TheFocus.AI's company account (thefocusai.1password.com) and a dedicated project vault (<Client> - <Project> or <Client>), never a personal 1Password account (my.1password.com) or a Private/Personal/default vault. Treat Draft pages as recommendations unless this project adopted them. Preserve product behavior and documented exceptions.
+Read https://standards.thefocus.ai/handbook/update-project.md and https://standards.thefocus.ai/handbook.md, and follow the setup-project skill: from the standards MCP server (https://standards.thefocus.ai/mcp) when connected, otherwise https://raw.githubusercontent.com/The-Focus-AI/standards/main/skills/setup-project/SKILL.md. Record the standards main revision you read. Inspect this repo's instructions, tooling, skills, secrets, auth, CI, and deployment against the relevant handbook Markdown pages (https://standards.thefocus.ai/handbook/<topic>.md). Ensure 1Password secrets use TheFocus.AI's company account (thefocusai.1password.com) and a dedicated project vault (<Client> - <Project> or <Client>), never a personal 1Password account (my.1password.com) or a Private/Personal/default vault. Treat Draft pages as recommendations unless this project adopted them. Preserve product behavior and documented exceptions.
 
 Report concrete gaps, then implement the smallest safe fixes authorized by this request. Work in a reproducible cloud workspace. Run lint, tests, and relevant preview checks; report evidence and remaining decisions. Ask before changing credentials, production infrastructure, public contracts, or release policy. Do not ratify policy, merge, or deploy. Push or open PRs only when authorized.
 ```
@@ -45,7 +45,7 @@ Restructuring or rendering a page never ratifies it; only a person can grant `In
 
 Each target project records its own product maturity, owner approval date, and rationale
 in its root `AGENTS.md` (see [Verify and release](handbook/release.md#name-who-can-release)
-and [templates/default-project/AGENTS.md](templates/default-project/AGENTS.md)).
+and [Start or update a project](handbook/project-setup.md)).
 
 | Maturity | Verification required | Release approval |
 | --- | --- | --- |
@@ -66,7 +66,7 @@ recorded in [docs/testing.md](docs/testing.md) (maturity currently unassessed).
 
 | Section | Topic | Status |
 | --- | --- | --- |
-| 01 · Projects and development | [Start a project](handbook/project-setup.md) | `Draft` |
+| 01 · Projects and development | [Start or update a project](handbook/project-setup.md) | `Draft` |
 | 01 · Projects and development | [Update a project](handbook/update-project.md) | `Draft` |
 | 01 · Projects and development | [Develop in the cloud](handbook/development.md) | `Draft` |
 | 02 · Work and review | [Take work through review](handbook/work.md) | `Draft` |
@@ -127,6 +127,7 @@ Deployments run exclusively from `main` via `.github/workflows/pages.yml`.
 - `handbook/` — task-oriented guidance and `handbook/navigation.json`.
 - `recipes/` — platform and CLI procedures linked behind their owning topics.
 - `evidence/` — dated implementation records with explicit verification limits.
-- `skills/`, `skills-lock.json` — owned skills, attribution (`skills/VENDORED.md`), and immutable upstream pins.
-- `templates/` — `default-project` scaffold (`AGENTS.md`, `mise.toml`, `docs/testing.md`) and access-map example.
-- `scripts/`, `tests/` — static renderer, offline validators, secret sync, bootstrap, and test suites.
+- `skills/`, `skills-lock.json`, `.agents/skills/` — owned skills, attribution (`skills/VENDORED.md`),
+  the default set's immutable pins, and its committed installs.
+- `templates/` — access-map and secret-sync examples.
+- `scripts/`, `tests/` — static renderer, offline validators, secret sync, and test suites.

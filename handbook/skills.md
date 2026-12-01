@@ -9,34 +9,37 @@ the owned `skills/` directories. It distinguishes installed defaults from
 optional capabilities, groups external sources, and exposes the actual paths
 and revisions. Do not maintain another inventory in prose.
 
-The smaller default keeps the external selection plus `setup-project` and
-`work-next-issue`. Presentation, brand, and research capabilities remain optional.
-`pptx-decks` owns deck mechanics; `focus-ai-brand` supplies optional brand tokens.
-Neither requires installing the other for an unrelated project.
+The default set is the root lock: `setup-project` and `work-next-issue`,
+`grill-with-docs` with the `grilling` and `domain-modeling` skills it calls, and
+`spec-distill` and `spec-verify` from
+[session-spec-verify](https://github.com/The-Focus-AI/session-spec-verify).
+Everything else is optional and chosen per project. Presentation, brand, and
+research capabilities stay optional; `pptx-decks` owns deck mechanics and
+`focus-ai-brand` supplies optional brand tokens.
 
-## Restore the reviewed selection
+## Commit installed skills
 
-Use the mise-pinned skills CLI, not an unpinned `npx` command or manually copied
-skill folders. The root and default-project locks stay identical.
+A project commits its installed skills: `skills-lock.json`, `.agents/skills/`, and
+any agent-specific skill directories the CLI writes, such as `.claude/skills/`. Do
+not gitignore them. A clone then has the skills without a network restore, `install`
+and CI never fetch them, and a review shows exactly what an agent will read.
+
+Install with the mise-pinned skills CLI, not manually copied folders. Through the
+[skills MCP server](#serve-owned-skills-over-mcp), `install_skill` returns the
+pinned commands: `{ skill: "defaults" }` for the default set, or one skill's name.
+Without it, run `skills add` from an immutable tree URL with explicit skill names:
 
 ```sh
-mise run install
-node scripts/restore-skills.mjs --check
-node scripts/restore-skills.mjs --validate-lock
+skills add https://github.com/The-Focus-AI/standards/tree/<full-sha>/skills \
+  --skill setup-project --agent pi -y
 ```
-
-The restore helper installs in a temporary directory, verifies canonical paths,
-full commit refs, inventory, and installed-byte hashes, then replaces the managed
-directory. It never rewrites the project lock. It refuses unknown existing skills
-instead of deleting them and rejects concurrent wrapper runs. Inspect an abandoned
-guard before removal. This is not a sandbox for untrusted code or a power-loss-safe
-transaction, and it does not lock out someone running the raw CLI concurrently.
 
 The pinned skills 1.7.4 behavior was checked on 2026-10-30:
 
-- `experimental_install` is the raw restore command; `install` aliases `add`.
-- Raw restore does not enforce `computedHash`; unknown frozen flags do not help.
-  Exit zero can still leave an incomplete restore. Use the helper.
+- `install` aliases `add`; `experimental_install` reinstalls every lock entry and
+  clones once per skill, so use it only to rebuild deliberately, then review the diff.
+- `experimental_install` does not enforce `computedHash`. Review the committed diff
+  instead of trusting its exit code.
 - `skills check` dispatches to a mutating update. It is not a read-only audit.
 - `skills update --project -y` checks recorded refs, so immutable pins do not
   advance to latest. Unscoped named updates can also touch global skills.
@@ -47,9 +50,10 @@ The pinned skills 1.7.4 behavior was checked on 2026-10-30:
 
 1. Read upstream changes and select a reviewed published full commit SHA.
 2. Run `skills add` from that immutable source with explicit skill names and agent.
-3. Review source, `skillPath`, ref, and hash changes; run the restore checks.
-4. Update the consuming lock only after the source is published. Local edits to
-   an owned skill do not change the installed version pinned to an earlier commit.
+3. Review the source, `skillPath`, ref, and hash changes in the lock and the diff
+   of the installed files, then commit both.
+4. Pin only published commits. Local edits to an owned skill do not change the
+   installed version pinned to an earlier commit.
 
 Never run bare `skills add cursor/plugins -y` or `skills add mattpocock/skills -y`.
 They include capabilities outside the selected set. For pstack, use its canonical
@@ -57,23 +61,21 @@ They include capabilities outside the selected set. For pstack, use its canonica
 
 ## Resolve same-name skills explicitly
 
-The lock stores one entry per name. `tdd` and `teach` default to Matt Pocock's
-feature-testing and teaching-workspace implementations. Pstack's alternatives
-provide focused regression testing and how/why explanations. Choose one installed
-source; do not invent alias keys that upstream restoration cannot resolve.
+The lock stores one entry per name. `tdd` and `teach` exist in both Matt Pocock's
+skills and pstack (`cursor/plugins`, `pstack/skills/`). Choose one source per
+project; do not invent alias keys. Read the other with `skills use` at a pinned
+ref without changing the lock. `skills use` emits the prompt, not supporting
+resources or Cursor-specific plugins.
 
-To read the alternative without changing the lock:
+## Serve owned skills over MCP
 
-```bash
-set -euo pipefail
-PSTACK_REF=$(jq -er '.skills["poteto-mode"].ref' skills-lock.json)
-[[ "$PSTACK_REF" =~ ^[0-9a-f]{40}$ ]]
-skills use "https://github.com/cursor/plugins/tree/$PSTACK_REF/pstack/skills" --skill tdd
-```
-
-`skills use` emits the prompt, not supporting resources or plugins. Read resources
-at the same revision. Cursor-specific plugins, agents, and Bugbot/Automations
-remain separate dependencies; skip unsupported steps explicitly in other hosts.
+`standards.thefocus.ai/mcp` is intended to serve the owned `skills/` through the
+MCP Skills extension, so hosts such as VS Code and Claude can discover and load them
+without installing files. People sign in with GitHub, and the server records
+who loaded which skill. It serves the same commit as the site. `list_skills` marks the
+default set, and `install_skill` returns pinned `skills add` commands for one skill or
+for the defaults, including the external ones, which it does not republish. The
+[server README](../server/README.md) covers running, testing, and deployment.
 
 ## Maintain an owned skill
 
@@ -86,5 +88,3 @@ Run `mise run skills:check`. Read command/server declarations before adopting an
 external skill, and verify behavior rather than treating installation as proof.
 
 CLI source: [skills 1.7.4](https://github.com/vercel-labs/skills/tree/a80e4c9d12d607631249d4d7d059f835d4b2f13a).
-The [restore helper](../scripts/restore-skills.mjs) and its tests encode the
-additional checks this inventory relies on.

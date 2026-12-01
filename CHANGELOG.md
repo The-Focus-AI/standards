@@ -8,6 +8,47 @@ Subscribe via [the RSS feed](https://standards.thefocus.ai/feed.xml) to consume 
 entries in Focus.AI Labs or any feed reader. Formatting, typo, and lint-only commits
 are omitted.
 
+## 2026-12-01 — Set up projects through MCP; commit installed skills
+
+`setup-project` now works in the project itself: connected to the standards MCP
+server, it inspects the project, compares it with the handbook, reports gaps, and
+applies authorized changes, for new and existing repositories alike. It absorbs
+`standardize-project` and `standards-map`. The `default-project` template, its
+bootstrap script, and the `restore-skills.mjs` helper are removed; their content now
+lives in the owning pages, such as the `setup` task in the fnox recipe and the testing
+record in the CI recipe.
+
+Projects commit installed skills (`skills-lock.json` and `.agents/skills/`) instead of
+restoring 90 skills from GitHub on every install and CI run. The default set shrinks to
+`setup-project`, `work-next-issue`, `grill-with-docs` with `grilling` and
+`domain-modeling`, and `spec-distill` and `spec-verify` from session-spec-verify.
+`install_skill({ skill: "defaults" })` returns the commands that install it.
+
+- [Start or update a project](handbook/project-setup.md)
+- [Install and maintain skills](handbook/skills.md#commit-installed-skills)
+
+## 2026-11-30 — Skills MCP server for standards.thefocus.ai
+
+Added `server/`, which serves the owned skills over the MCP Skills extension behind
+GitHub sign-in and records each user's email and skill loads. It builds the
+handbook and the server into one Vercel output. It is not deployed: the site stays
+on GitHub Pages until the owner approves the move. Hosts without the Skills
+extension, such as pi and Claude Code, read the same skills through the
+`list_skills` and `read_skill` tools. Repository files that skills reference, such
+as `scripts/setup-default-project.sh` and `templates/default-project/`, are served
+through `read_standard` and published statically beside the handbook.
+`install_skill` returns the `skills add` command, pinned to the deployed commit,
+that installs a skill into the caller's project and its `skills-lock.json`.
+Skills and standards files read over MCP now start with the standards files they name
+and how to fetch them, including a download command that lets scripts such as
+`scripts/setup-default-project.sh` run without a local clone.
+The server now sends MCP instructions that tell hosts where to start and that
+standards files are fetched, not searched for on disk. A skill that runs a script
+gets one download command instead of being told to read the same files twice, and
+`setup-project` no longer assumes it runs inside a clone.
+
+- [Install and maintain skills](handbook/skills.md#serve-owned-skills-over-mcp)
+
 ## 2026-11-17 — Client groups may create and edit vault items
 
 Changed the developer role in a project vault from view and copy to view, copy,

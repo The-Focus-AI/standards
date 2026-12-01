@@ -9,14 +9,16 @@ that the draft standard has been ratified or every external gate is configured.
 | --- | --- | --- | --- |
 | `mise run lint` | `ci.yml`, job `check`; every PR and push to `main` | blocking | Markdown, skill register and immutable lock metadata/parity, design, corpus/changelog/RSS rendering, document metadata |
 | `mise run test` | `ci.yml`, job `check`; every PR and push to `main` | blocking | Handbook build/link/navigation/catalog/changelog/RSS behavior, skill restoration, secret sync, bootstrap and task-contract regressions with disposable fixtures |
+| `mise run server:test`, `server:build` | `ci.yml`, job `check`, after `npm ci --prefix server` | blocking | Skills MCP server: GitHub sign-in through a fake GitHub, skill listing and verified reads with the MCP SDK client, refresh-token rejection, usage rows, and the Vercel build |
 | Pages build validators | `pages.yml`; configured paths on `main` or authorized manual dispatch | blocking for that deployment | Renderer, document, design, and skill validation |
 | `mise run test:docker` | Explicit integration run in a Docker-capable cloud workspace | blocking for image changes; not a required PR job | Image build and container smoke checks |
 | `mise run secrets:check` | Explicit authorized runtime check | operational; outside offline CI | Real project-vault access, not static correctness |
 
 After tools are installed, lint and test need neither network access, Docker, nor
-credentials. Installation restores skills through `node scripts/restore-skills.mjs`
-and may need public network access. Docker integration additionally downloads the
-base image and build dependencies; it is deliberately not hidden inside `test`.
+credentials. Installation runs `npm ci` for the skills MCP server and needs public
+network access; agent skills are committed under `.agents/skills/` and are not
+fetched. Docker integration additionally downloads the base image and build
+dependencies; it is deliberately not hidden inside `test`.
 
 The intended required PR job is `check` (`fp:ci:ci.yml:check`). Branch protection
 and its required-check settings have **not been verified or changed** by adding
@@ -37,8 +39,10 @@ the SHA, commands, results, and browser evidence in the PR before review.
 Cloud-served output exercises the same static artifact, but does not verify
 GitHub Pages deployment, its custom domain, CDN, or permissions. Those remain
 deployment checks. There are no application secrets, OAuth clients, or databases
-in the static site; introducing any requires a new parity and data-protection
-review under `handbook/secrets.md` and `handbook/sign-in.md`.
+in the static site. The skills MCP server in `server/` introduces a GitHub OAuth
+App and a Neon database; deploying it requires the parity and data-protection
+review under `handbook/secrets.md` and `handbook/sign-in.md`. Its tests use a fake
+GitHub and an in-memory store and need network access only for `npm ci`.
 
 ## Benchmarks and thresholds
 

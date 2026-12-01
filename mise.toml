@@ -35,8 +35,8 @@ description = "List all declared secrets and where they resolve from"
 run = "fnox list"
 
 [tasks.install]
-description = "Restore agent skills from the committed lock"
-run = "node scripts/restore-skills.mjs"
+description = "Install the skills MCP server's dependencies; agent skills are committed under .agents/skills"
+run = "npm ci --prefix server"
 
 [tasks.dev]
 description = "Run lint + test in development mode"
@@ -62,8 +62,6 @@ node scripts/check-skills.mjs || {
   echo "  ✗ Skill validation failed"
   exit 1
 }
-node scripts/restore-skills.mjs --validate-lock
-cmp skills-lock.json templates/default-project/skills-lock.json
 echo ""
 echo "==> Validating DESIGN.md..."
 node scripts/validate-design.mjs
@@ -89,11 +87,10 @@ echo "  ✓ Fixes applied"
 '''
 
 [tasks.test]
-description = "Run offline behavior and bootstrap tests (no credentials or Docker)"
+description = "Run offline behavior tests (no credentials or Docker)"
 run = '''
 set -eu
 node --test tests/test-*.mjs
-bash tests/test-bootstrap.sh
 '''
 
 [tasks."test:docker"]
@@ -124,6 +121,14 @@ echo ""
 gh run list --workflow pages.yml --limit 5 2>/dev/null \
   || echo "(gh not available or not authenticated — see the Actions tab)"
 '''
+
+[tasks."server:test"]
+description = "Test the skills MCP server end to end (fake GitHub, memory store); needs npm ci --prefix server"
+run = "npm test --prefix server"
+
+[tasks."server:build"]
+description = "Build Vercel output: the static handbook plus the skills MCP server function"
+run = "npm run build --prefix server"
 
 [tasks."handbook:build"]
 description = "Render the whole corpus to out/handbook/ and check conformance"
