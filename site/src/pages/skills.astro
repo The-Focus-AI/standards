@@ -1,0 +1,98 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { loadSkillsCatalog } from "../lib/corpus.mjs";
+
+const skills = loadSkillsCatalog();
+const sources = [...new Set(skills.map((s) => s.source))];
+const defaultCount = skills.filter((s) => s.selection === "Default").length;
+const optionalCount = skills.length - defaultCount;
+---
+
+<BaseLayout
+  title="Agent skills catalog"
+  description="Default and optional agent skills maintained and locked in The-Focus-AI/standards."
+  currentPath="/skills.html"
+>
+  <div class="doc-head">
+    <h1>Agent skills catalog</h1>
+    <p class="doc-summary">
+      {defaultCount} default skills installed into every project via <code>install_skill(&#123; skill: "defaults" &#125;)</code>, plus {optionalCount} optional skills served on demand over MCP.
+    </p>
+    <div class="doc-meta-links">
+      <a href="/#3-standardize-on-umwelten-and-committed-skills">Skill installation rules</a>
+      <a href="https://github.com/The-Focus-AI/standards/blob/main/skills-lock.json">skills-lock.json</a>
+      <a href="https://github.com/The-Focus-AI/standards/blob/main/skills/VENDORED.md">Provenance</a>
+    </div>
+  </div>
+
+  <div class="catalog-controls">
+    <input
+      id="skill-search"
+      type="search"
+      placeholder="Filter skills by name, source, or description..."
+      aria-label="Filter skills"
+    />
+    <select id="skill-selection" aria-label="Filter by selection">
+      <option value="">All ({skills.length})</option>
+      <option value="Default">Default ({defaultCount})</option>
+      <option value="Optional">Optional ({optionalCount})</option>
+    </select>
+    <select id="skill-source" aria-label="Filter by source">
+      <option value="">All sources</option>
+      {sources.map((src) => (
+        <option value={src}>{src}</option>
+      ))}
+    </select>
+  </div>
+
+  <p id="skill-count" role="status" class="skill-meta" style="margin: 0 0 0.75rem;">
+    Showing {skills.length} skills
+  </p>
+
+  <div class="skill-list" id="skill-list">
+    {skills.map((s) => (
+      <article
+        class="skill-row"
+        data-query={`${s.name} ${s.source} ${s.path} ${s.description}`.toLowerCase()}
+        data-selection={s.selection}
+        data-source={s.source}
+      >
+        <div class="skill-row-head">
+          <a href={s.url}>{s.name}</a>
+          <span class="skill-meta">
+            {s.selection} · {s.source}{s.ref ? ` @ ${s.ref.slice(0, 7)}` : ""}
+          </span>
+        </div>
+        {s.description && <p class="skill-desc">{s.description}</p>}
+      </article>
+    ))}
+  </div>
+
+  <script is:inline>
+    const qInput = document.getElementById("skill-search");
+    const selSelect = document.getElementById("skill-selection");
+    const srcSelect = document.getElementById("skill-source");
+    const countEl = document.getElementById("skill-count");
+    const rows = Array.from(document.querySelectorAll(".skill-row"));
+
+    function filterSkills() {
+      const q = (qInput.value || "").trim().toLowerCase();
+      const sel = selSelect.value;
+      const src = srcSelect.value;
+      let visible = 0;
+      for (const row of rows) {
+        const ok =
+          (!q || row.dataset.query.includes(q)) &&
+          (!sel || row.dataset.selection === sel) &&
+          (!src || row.dataset.source === src);
+        row.hidden = !ok;
+        if (ok) visible += 1;
+      }
+      countEl.textContent = `Showing ${visible} skill${visible === 1 ? "" : "s"}`;
+    }
+
+    qInput.addEventListener("input", filterSkills);
+    selSelect.addEventListener("change", filterSkills);
+    srcSelect.addEventListener("change", filterSkills);
+  </script>
+</BaseLayout>

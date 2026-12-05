@@ -1,7 +1,6 @@
 ---
 title: "Configure Clerk and social sign-in"
 summary: "Provider setup and diagnostics for the per-client sign-in boundary."
-status: "Reference"
 ---
 
 Policy lives in [Client sign-in](../handbook/sign-in.md). This recipe preserves

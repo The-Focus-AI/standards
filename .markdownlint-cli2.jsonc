@@ -15,6 +15,7 @@
     ".amp/**",
     "**/node_modules/**",
     ".vercel/**",
+    "site/.astro/**",
     ".pi/**",
     ".agents/skills/**",
     "out/**",

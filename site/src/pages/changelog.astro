@@ -1,0 +1,45 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { loadChangelog } from "../lib/corpus.mjs";
+import { renderMarkdown } from "../lib/render.mjs";
+
+const changelog = loadChangelog();
+const renderedEntries = await Promise.all(
+  changelog.entries.map(async (entry) => ({
+    ...entry,
+    html: (await renderMarkdown(entry.content, "CHANGELOG.md")).html,
+  })),
+);
+const headings = renderedEntries.map((e) => ({
+  depth: 2,
+  slug: e.id,
+  text: `${e.date} · ${e.title}`,
+}));
+---
+
+<BaseLayout
+  title={changelog.title}
+  description={changelog.summary}
+  currentPath="/changelog.html"
+  headings={headings}
+>
+  <div class="doc-head">
+    <h1>{changelog.title}</h1>
+    <p class="doc-summary">{changelog.summary}</p>
+    <div class="doc-meta-links">
+      <a href="/feed.xml">Subscribe via RSS 2.0</a>
+      <a href="/CHANGELOG.md">Raw CHANGELOG.md</a>
+    </div>
+  </div>
+
+  <div class="prose">
+    {renderedEntries.map((entry) => (
+      <section>
+        <h2 id={entry.id}>
+          {entry.date ? `${entry.date}: ${entry.title}` : entry.title}
+        </h2>
+        <div set:html={entry.html} />
+      </section>
+    ))}
+  </div>
+</BaseLayout>

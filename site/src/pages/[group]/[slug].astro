@@ -1,0 +1,36 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { loadReferenceDocs } from "../../lib/corpus.mjs";
+import { renderMarkdown } from "../../lib/render.mjs";
+
+export async function getStaticPaths() {
+  const docs = loadReferenceDocs();
+  return docs.map((doc) => ({
+    params: { group: doc.group, slug: doc.slug },
+    props: { doc },
+  }));
+}
+
+const { doc } = Astro.props;
+const { html, headings } = await renderMarkdown(doc.body, doc.path);
+---
+
+<BaseLayout
+  title={doc.title}
+  description={doc.summary}
+  currentPath={doc.url}
+  headings={headings}
+>
+  <div class="doc-head">
+    <h1>{doc.title}</h1>
+    {doc.summary && <p class="doc-summary">{doc.summary}</p>}
+    <div class="doc-meta-links">
+      <a href="/">Back to main handbook</a>
+      <a href={`/${doc.path}`}>Raw {doc.path}</a>
+      <a href={`https://github.com/The-Focus-AI/standards/blob/main/${doc.path}`}>GitHub source</a>
+      {doc.checked && <span>Checked {doc.checked}</span>}
+    </div>
+  </div>
+
+  <article class="prose" set:html={html} />
+</BaseLayout>

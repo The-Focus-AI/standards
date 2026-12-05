@@ -1,7 +1,6 @@
 ---
 title: Give and remove access
 summary: One organization account, one development vault per project, one group per client, and an access map that drives onboarding, offboarding, and rotation.
-status: Draft
 ---
 
 1Password exists to supply development environments: cloud workspaces, laptops,
@@ -11,8 +10,9 @@ account (`thefocusai.1password.com`), never in a person's personal account
 a group; a group is granted a vault. Nobody is added to a project vault by name.
 Production values live where the deployment runs, not in a project vault.
 
-[Handle secrets](secrets.md) owns how a credential is stored and delivered. This
-page owns who may reach it, and what happens when that changes.
+[Isolate secrets and client boundaries](../handbook.md#4-isolate-secrets-and-client-boundaries)
+owns how credentials are stored and delivered across stacks. This page owns who
+may reach them and what happens when membership changes.
 
 ## Keep everything in the organization account
 

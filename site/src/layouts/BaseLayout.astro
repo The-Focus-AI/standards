@@ -1,0 +1,225 @@
+---
+import "../styles/global.css";
+import { loadReferenceDocs } from "../lib/corpus.mjs";
+
+const {
+  title = "TheFocus.AI engineering handbook",
+  description = "Principles, closed-loop feedback, maturity stages, and stack recipes for shipping software at TheFocus.AI.",
+  currentPath = "/",
+  headings = [],
+} = Astro.props;
+
+const referenceDocs = loadReferenceDocs();
+const groups = [
+  { key: "recipes", label: "Platform recipes" },
+  { key: "handbook", label: "Access & agent contracts" },
+  { key: "evidence", label: "Implementation evidence" },
+];
+
+const isHandbook = currentPath === "/" || currentPath.startsWith("/recipes/") || currentPath.startsWith("/handbook/") || currentPath.startsWith("/evidence/");
+const isSkills = currentPath === "/skills.html";
+const isChangelog = currentPath === "/changelog.html";
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title === "TheFocus.AI engineering handbook" ? title : `${title} | TheFocus.AI engineering handbook`}</title>
+    <meta name="description" content={description} />
+    <link rel="alternate" type="application/rss+xml" title="TheFocus.AI engineering handbook changelog" href="/feed.xml" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <header class="site-header">
+      <div class="header-inner">
+        <a class="brand" href="/">TheFocus.AI <span>Engineering</span></a>
+        <nav class="site-nav" aria-label="Site">
+          <a href="/" aria-current={isHandbook ? "page" : undefined}>Handbook</a>
+          <a href="/skills.html" aria-current={isSkills ? "page" : undefined}>Skills</a>
+          <a href="/changelog.html" aria-current={isChangelog ? "page" : undefined}>Changelog</a>
+          <a class="desktop-only" href="/handbook.md">handbook.md</a>
+          <a class="desktop-only" href="/feed.xml">RSS</a>
+          <a href="https://github.com/The-Focus-AI/standards">GitHub</a>
+        </nav>
+      </div>
+    </header>
+
+    <div class="page-shell">
+      <main id="main">
+        <slot />
+      </main>
+
+      <aside class="side-rail" aria-label="Section and reference navigation">
+        <div class="side-rail-sticky">
+          {headings.length > 0 && (
+            <section class="rail-group">
+              <h2>On this page</h2>
+              <ul class="rail-list">
+                {headings.map((h) => (
+                  <li class={`depth-${h.depth}`}>
+                    <a href={`#${h.slug}`}>{h.text}</a>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          <section class="rail-group">
+            <h2>Master playbook</h2>
+            <ul class="rail-list">
+              <li>
+                <a href="/" aria-current={currentPath === "/" ? "page" : undefined}>
+                  Engineering handbook (handbook.md)
+                </a>
+              </li>
+            </ul>
+          </section>
+
+          {groups.map((g) => {
+            const items = referenceDocs.filter((d) => d.group === g.key);
+            return items.length > 0 ? (
+              <section class="rail-group">
+                <h2>{g.label}</h2>
+                <ul class="rail-list">
+                  {items.map((doc) => (
+                    <li>
+                      <a href={doc.url} aria-current={currentPath === doc.url ? "page" : undefined}>
+                        {doc.title}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ) : null;
+          })}
+        </div>
+      </aside>
+    </div>
+
+    <footer class="site-footer">
+      <div class="footer-inner">
+        <span>TheFocus.AI Engineering</span>
+        <span>
+          <a href="/handbook.md">Raw handbook.md</a> · <a href="/skills.html">Skills catalog</a> · <a href="/changelog.html">Changelog</a> · <a href="/feed.xml">RSS feed</a>
+        </span>
+      </div>
+    </footer>
+
+    <script is:inline>
+      // Accessible tablist switching + hidden="until-found" beforematch sync
+      for (const tablist of document.querySelectorAll('[role="tablist"]')) {
+        const tabs = Array.from(tablist.querySelectorAll('[role="tab"]'));
+        const panels = tabs.map((t) => document.getElementById(t.dataset.panel));
+        const select = (nextTab, moveFocus = false) => {
+          tabs.forEach((tab, i) => {
+            const active = tab === nextTab;
+            tab.setAttribute("aria-selected", active ? "true" : "false");
+            tab.tabIndex = active ? 0 : -1;
+            const panel = panels[i];
+            if (!panel) return;
+            if (active) {
+              panel.removeAttribute("hidden");
+            } else {
+              panel.setAttribute("hidden", "until-found");
+            }
+          });
+          if (moveFocus) nextTab.focus();
+        };
+        tabs.forEach((tab, idx) => {
+          tab.addEventListener("click", () => select(tab, false));
+          tab.addEventListener("keydown", (e) => {
+            if (e.key !== "ArrowRight" && e.key !== "ArrowLeft" && e.key !== "Home" && e.key !== "End") return;
+            e.preventDefault();
+            const nextIdx =
+              e.key === "Home"
+                ? 0
+                : e.key === "End"
+                  ? tabs.length - 1
+                  : (idx + (e.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length;
+            select(tabs[nextIdx], true);
+          });
+          const panel = panels[idx];
+          if (panel) {
+            panel.addEventListener("beforematch", () => select(tab, false));
+          }
+        });
+      }
+
+      // Accessible copy button (Invoker Commands + click fallback + VoiceOver repeat announcement)
+      const copyTimers = new WeakMap();
+      let lastAnnouncement = "";
+
+      function legacyCopy(text) {
+        const prev = document.activeElement;
+        const area = Object.assign(document.createElement("textarea"), { value: text });
+        area.setAttribute("readonly", "");
+        area.style.cssText = "position:fixed;inset-block-start:0;opacity:0";
+        document.body.append(area);
+        area.select();
+        try {
+          return document.execCommand("copy");
+        } finally {
+          area.remove();
+          if (prev && typeof prev.focus === "function") prev.focus({ preventScroll: true });
+        }
+      }
+
+      function reportCopy(button, ok) {
+        const tip = button.nextElementSibling;
+        clearTimeout(copyTimers.get(button));
+        button.removeAttribute("data-copied");
+        button.removeAttribute("data-failed");
+        let msg = ok ? "Copied" : "Copy failed";
+        if (msg === lastAnnouncement) msg += "\u00A0";
+        lastAnnouncement = msg;
+        if (tip) tip.textContent = "";
+        void button.offsetWidth;
+        button.setAttribute(ok ? "data-copied" : "data-failed", "");
+        if (tip) requestAnimationFrame(() => { tip.textContent = msg; });
+        copyTimers.set(
+          button,
+          setTimeout(() => {
+            button.removeAttribute("data-copied");
+            button.removeAttribute("data-failed");
+            if (tip) tip.textContent = "";
+          }, 2000),
+        );
+      }
+
+      async function handleCopy(button, target) {
+        if (!button || !target) return;
+        const text = (target.innerText || target.textContent || "").trim();
+        if (!text) return;
+        try {
+          await navigator.clipboard.writeText(text);
+          reportCopy(button, true);
+        } catch {
+          reportCopy(button, legacyCopy(text));
+        }
+      }
+
+      if ("CommandEvent" in window) {
+        document.addEventListener(
+          "command",
+          (e) => {
+            if (e.command && e.command.startsWith("--copy")) {
+              handleCopy(e.source, e.target);
+            }
+          },
+          true,
+        );
+      } else {
+        document.addEventListener("click", (e) => {
+          if (e.defaultPrevented) return;
+          const button = e.target.closest('button[command^="--copy"]');
+          if (!button) return;
+          const target = document.getElementById(button.getAttribute("commandfor"));
+          if (target) handleCopy(button, target);
+        });
+      }
+    </script>
+  </body>
+</html>

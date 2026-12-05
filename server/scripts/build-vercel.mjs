@@ -20,7 +20,7 @@ const repo = fileURLToPath(new URL("../..", import.meta.url));
 const out = join(repo, ".vercel/output");
 const fn = join(out, "functions/_skills-server.func");
 
-execFileSync(process.execPath, [join(repo, "scripts/build-handbook.mjs")], { cwd: repo, stdio: "inherit" });
+execFileSync("npm", ["run", "build", "--prefix", "site"], { cwd: repo, stdio: "inherit" });
 
 // The commit install_skill pins. Vercel sets VERCEL_GIT_COMMIT_SHA for Git builds;
 // a local build uses HEAD, which must be pushed before anyone installs from it.

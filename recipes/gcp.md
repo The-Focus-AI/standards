@@ -1,10 +1,10 @@
 ---
 title: "Deploy on GCP"
-summary: "Explicit targets, identities, Secret Manager versions, and Cloud Run delivery."
-status: "Reference"
+summary: "Explicit targets, identities, Secret Manager versions, Cloud Run PR previews, and rollback."
 ---
 
-Follow [release guidance](../handbook/release.md) before changing a deployment.
+Follow [the engineering handbook](../handbook.md#right-sized-ceremony-project-maturity)
+before changing a deployment.
 
 Canonical pattern for deploying and operating Focus projects on Google Cloud.
 Reference implementations:
@@ -288,18 +288,18 @@ gcloud run deploy "$SERVICE" \
   --service-account "$PREVIEW_RUNTIME_SA"
 ```
 
-Scale database isolation to declared [maturity](../handbook/release.md#name-who-can-release):
-`development`, `alpha`, and `beta` previews may connect to a shared non-production
-Cloud SQL / AlloyDB database; once `production` exists, point `pr-<N>` revisions at a
-non-production instance or per-PR schema/database clone—never the production database.
-Publish `context=preview/e2e` on the commit SHA ([CI recipe](ci.md)) after running
-smoke/Playwright checks against the tagged URL.
+Scale database isolation to declared
+[maturity](../handbook.md#right-sized-ceremony-project-maturity): `development`, `alpha`,
+and `beta` previews may connect to a shared non-production Cloud SQL / AlloyDB database;
+once `production` exists, point `pr-<N>` revisions at a non-production instance or per-PR
+schema/database clone, never the production database. Publish `context=preview/e2e` on the
+commit SHA ([CI recipe](ci.md)) after running smoke/Playwright checks against the tagged URL.
 
 ### One-step traffic rollback
 
 Keep additive database migrations backward-compatible so traffic can shift back to
 the previous healthy revision in one command during an incident or failed acceptance
-gate (`handbook/release.md`):
+gate ([cutover and recovery](../handbook/release.md)):
 
 ```bash
 gcloud run services update-traffic "$SERVICE" \
@@ -313,7 +313,8 @@ gcloud run services update-traffic "$SERVICE" \
 Emit structured JSON to `stdout`/`stderr` including `severity`, `request_id`,
 `git_sha`, `environment`, and `logging.googleapis.com/trace` so **Cloud Logging**,
 **Error Reporting**, and **Cloud Trace** correlate every request and span inside the
-client's GCP project ([Observe and route production signals](../handbook/observability.md)):
+client's GCP project
+([forward pressure](../handbook.md#forward-pressure-telemetry-customer-feedback-and-stressor-triage)):
 
 - Grant triage and `devenv` investigation agents a dedicated read-only service account
   (`roles/logging.viewer` and `roles/cloudtrace.user`), never `roles/editor`,

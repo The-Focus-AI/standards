@@ -1,7 +1,6 @@
 ---
 title: Build an agent service
 summary: Find the integration state machines, their owners, and the checks between them.
-status: Draft
 ---
 
 A2A carries conversations. MCP exposes tools, resources, and interactive Apps.
@@ -40,18 +39,13 @@ configuration repair, or an operator decision; it is not automatically a retry.
 Keep each statement's basis explicit:
 
 - Protocol requirements apply to the named version and supported operations.
-- Inspected behavior is bounded to the revisions in the [source record](../evidence/workbench-integration.md),
-  not a claim about today's deployment.
+- Inspected behavior is bounded to the revisions in the [source record](../evidence/workbench-integration.md).
 - Selected policy states what this integration requires, including a human grant
   on every Workbench specialist call. Implementation acceptance remains separate.
-- Proposed gates, such as live-probe enablement, are not implemented guarantees
-  or release approval.
 
 Before changing a transition, name its guard and failure outcome in the change
 description. Exercise both an allowed transition and a rejected one using the
-owning page's acceptance checks. Record unsupported recovery operations and
-unverified deployment behavior instead of marking them passed. These tables are
-an operational description, not an exhaustive protocol model or a formal proof.
+owning page's acceptance checks.
 
 ## Put responsibility on the owning service
 
@@ -77,9 +71,9 @@ tool schemas or prompt glue:
 | Concern | Focus default | Verification |
 | --- | --- | --- |
 | Tool shape | A name, description, input schema, and execution handler in one `ToolSpec` / habitat tool | Validate public inputs at the boundary. |
-| Tool & filesystem roots | Derive model and MCP exposure from one definition; separate `Owned R/W` workspace roots from `Mounted R/O` spec/oracle roots ([freshware](freshware.md)) | Coding/runtime agents cannot overwrite `Tier 0` specs or Golden Pins. |
+| Tool & filesystem roots | Derive model and MCP exposure from one definition; separate `Owned R/W` workspace roots from `Mounted R/O` spec/oracle roots ([Freshware](../handbook.md#2-structure-software-as-freshware)) | Coding/runtime agents cannot overwrite `Tier 0` specs or Golden Pins. |
 | Refusal | Structured result with a stable reason, not an ambiguous successful string | Tests distinguish denial from empty data and execution failure. |
-| Citation & telemetry | Structured provenance on outputs plus correlated `request_id`/`trace_id` ([observability](observability.md)) | Source identifiers and trace correlation survive every adapter. |
+| Citation & telemetry | Structured provenance on outputs plus correlated `request_id`/`trace_id` ([Forward pressure](../handbook.md#forward-pressure-telemetry-customer-feedback-and-stressor-triage)) | Source identifiers and trace correlation survive every adapter. |
 | System prompt | One canonical prompt (`IDENTITY.md` / `SOUL.md` or source constant); generate or compare any runtime mirror | A changed prompt cannot leave the runtime on stale instructions. |
 | Persistence | `pi-durable` (`habitat.sqlite` for single-node/alpha habitats) or Postgres task/session state with verified-owner scoping | Restart, missing configuration, failed writes, and cross-owner reads are tested. |
 | Model entry point & gates | One `runAgent` / `DurableHabitat` for conversations; `@umwelten/evaluation` calibrated `Jev` gates for narrow runtime classifications | An MCP rendering action does not implicitly invoke the model; abstain bands bail out cleanly. |

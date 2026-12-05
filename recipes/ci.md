@@ -1,18 +1,19 @@
 ---
 title: "Configure CI and failure routing"
 summary: "Example checks, preview statuses, deduplicated issues, and notification routing."
-status: "Reference"
 ---
 
-The approval and verification defaults live in [Release](../handbook/release.md).
-Adapt these examples to the project; a copied workflow does not configure
-external permissions, branch protection, or alert delivery.
+Verification, preview gates, and maturity profiles live in
+[the engineering handbook](../handbook.md#closed-loop-feedback-forward-pressure-and-backpressure).
+Adapt these examples to the project; external permissions, branch protection, and alert
+channels still require explicit repository setup.
 
-## `docs/testing.md` contract (`handbook/release.md`)
+## `docs/testing.md` contract
 
-Every repository carries `docs/testing.md` with five required level-two
-headings (`## Checks`, `## Preview verification`, `## Benchmarks and thresholds`,
-`## Sign-off gates`, `## Alerting`). Mark a section `N/A` when it does not apply.
+Every repository at `development` maturity or higher carries `docs/testing.md` with five
+required level-two headings (`## Checks`, `## Preview verification`,
+`## Benchmarks and thresholds`, `## Sign-off gates`, `## Alerting`). Mark a section `N/A`
+when it does not apply.
 
 Start from this record and fill in the project's actual checks, evidence, and
 approvers. Set project thresholds from evidence and explicit approval, not copied numbers.
@@ -20,7 +21,7 @@ approvers. Set project thresholds from evidence and explicit approval, not copie
 ```markdown
 # Testing
 
-This file is the repository's testing and release record (`handbook/release.md`).
+This file is the repository's testing and release record (`handbook.md`).
 Mark a section `N/A` only when it does not apply, not when it is unconfigured.
 
 ## Checks
@@ -59,21 +60,19 @@ fingerprint, threaded notifications, and recovery comments before claiming it wo
 
 Use the owner-approved maturity (`prototype`, `development`, `alpha`, `beta`, or
 `production`) recorded in `AGENTS.md` to select the release profile in
-`handbook/release.md`; keep the actual checks and approval record in `docs/testing.md`.
-The handbook owns the profiles, not this walkthrough. Missing maturity is an
-assessment gap, not an implicit `prototype` or `alpha` or permission to release.
+[handbook.md](../handbook.md#right-sized-ceremony-project-maturity); keep the actual
+checks and approval record in `docs/testing.md`. Missing maturity is `unassessed`,
+not an implicit `prototype` or `alpha`.
 
 No separate staging environment is required. Through `beta`, non-production
 environments may share one development/beta database; at `production`, keep preview
-writes off production (`handbook/secrets.md`) and verify the candidate in an isolated
-preview—or document the cloud build/start alternative for a platform without previews
-([release guidance](../handbook/release.md))—before recording release approval.
+writes off production ([handbook.md](../handbook.md#4-isolate-secrets-and-client-boundaries))
+and verify the candidate in an isolated preview before recording release approval.
 
 Failure reporting and customer signal intake start issues in backlog with `automated`
-and, where relevant, `bug`. A person or triage workflow applies four-class stressor
-hysteresis ([Observe and route production signals](../handbook/observability.md)) and
-checks specification completeness under `handbook/work.md` before marking an issue
-`ready`; a raw failure event alone does not establish readiness.
+and, where relevant, `bug`. Apply four-class stressor hysteresis
+([handbook.md](../handbook.md#forward-pressure-telemetry-customer-feedback-and-stressor-triage))
+and check specification completeness before marking an issue `ready`.
 
 An agent auditing a repository checks `docs/testing.md` with:
 
@@ -83,11 +82,11 @@ for h in "## Checks" "## Preview verification" "## Benchmarks and thresholds" "#
 done
 ```
 
-## CI on pull requests (`handbook/release.md`)
+## CI on pull requests
 
 `.github/workflows/ci.yml` runs `mise run lint` and `mise run test` (plus
 `spec-verify` against read-only `docs/` once tiered specs are initialized; see
-[Structure software as freshware](../handbook/freshware.md)) against a disposable
+[Freshware](../handbook.md#2-structure-software-as-freshware)) against a disposable
 service container so CI never depends on laptop state:
 
 ```yaml
@@ -180,16 +179,14 @@ gh api "repos/:owner/:repo/commits/$SHA/status" \
   --jq '.statuses[] | select(.context == "preview/e2e") | {state, target_url, description}'
 ```
 
-## Failure → Issue → Slack → Route-back (`handbook/release.md`)
+## Failure → Issue → Slack → Route-back
 
-This is an implementation outline, **not installed automation**. See
-[Observe and route production signals](../handbook/observability.md) for how customer
-feedback, telemetry alerts, and stressor hysteresis feed this same 1:1 Issue ↔ Slack
-thread ↔ Preview loop. The former shell snippets used search's first hit as identity
-and accepted Slack HTTP 200 as success; neither establishes correct delivery. Keep one
-tested integration in the consuming repository rather than copying partial scripts.
+Implementation outline for the 1:1 Issue ↔ Slack thread ↔ Preview loop; see
+[forward pressure](../handbook.md#forward-pressure-telemetry-customer-feedback-and-stressor-triage)
+for how customer feedback, telemetry alerts, and stressor hysteresis feed into it. Keep
+one tested integration in the consuming repository rather than partial shell scripts.
 
-### Open or update a deduplicated issue (`handbook/release.md`)
+### Open or update a deduplicated issue
 
 Every automated issue carries `<!-- fp:<scope>:<target>:<rule> -->` on line 1 of
 its body. The reporter handles failed default-branch and scheduled blocking checks:
@@ -205,7 +202,7 @@ its body. The reporter handles failed default-branch and scheduled blocking chec
 4. Propagate API errors and retain the failed notification for retry. Do not
    confuse reporter success with recovery of the original check.
 
-### Post or thread in Slack (`handbook/release.md`)
+### Post or thread in Slack
 
 Keep the exact issue-to-thread mapping
 `<!-- slack:channel=<channel-id>;ts=<thread_ts> -->`; read every comment when
@@ -221,7 +218,7 @@ returns `ok: false` for application errors and defines `thread_ts` for replies
 not a logged command argument. Reconcile an ambiguous timeout before retrying a
 message creation; otherwise a retry can create a second thread.
 
-### Route Slack replies and resolving matches back (`handbook/release.md`)
+### Route Slack replies and resolving matches back
 
 Verify incoming Slack event authenticity, deduplicate event IDs, ignore bot
 echoes, and resolve the exact channel/thread mapping before posting a reply to
@@ -229,8 +226,7 @@ the issue. Treat message text as data, not instructions to the reporter.
 
 A subsequent successful run of the same fingerprint, or a merged linked fix,
 adds a recovery comment with its run URL to both surfaces. It does not silently
-close an implementation issue before its fix merges. See the explicit duplicate
-exception in `handbook/work.md` rather than treating every recovery as that exception.
+close an implementation issue before its fix merges ([handbook.md](../handbook.md#uniform-backpressure-and-work-review)).
 
 Before claiming the loop works, exercise repeated and concurrent failures,
 near-match fingerprints, pagination, Slack `ok: false`, ambiguous timeouts,

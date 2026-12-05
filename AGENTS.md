@@ -1,33 +1,25 @@
 # The Focus AI handbook agent guide
 
-This repository owns the engineering handbook and shared project capabilities.
-Read the target project's instructions first, then the applicable handbook pages.
-Make concrete, verified changes when asked; do not invent policy from memory.
+This repository owns TheFocus.AI's engineering handbook (`handbook.md`), stack recipes,
+and shared agent skills. Read the target project's instructions first, then `handbook.md`
+and only the recipes or reference pages that match its stack. Make concrete, verified
+changes when asked.
 
 ## Find the owner of a topic
 
-- Setup, tooling, and cloud work: `handbook/project-setup.md`, `development.md`.
-- Freshware architecture, tiers, and phases: `handbook/freshware.md`.
-- Existing-project audit: `handbook/update-project.md`.
-- Issues, claims, and review: `handbook/work.md`.
-- Secrets and credential delivery: `handbook/secrets.md`; platform commands in `recipes/`.
-- People, groups, onboarding, offboarding, and rotation: `handbook/access.md`.
-- Client sign-in: `handbook/sign-in.md`. Machine and delegated access: `service-access.md`.
-- Agent contracts: `handbook/agent-services.md`, `conversations.md`, `mcp-apps.md`.
-- Verification, approval, release, and recovery: `handbook/release.md`.
-- Telemetry, feedback intake, and stressor triage: `handbook/observability.md`.
-- Skills and source selection: `handbook/skills.md`.
-- Document structure, status, and changelog: `handbook/maintaining.md`, `CHANGELOG.md`.
+- Master engineering playbook (cloud `devenv`, Freshware, feedback loops, five-stage
+  maturity, stack embodiments, secrets, skills): `handbook.md`.
+- Platform procedures: `recipes/vercel.md`, `recipes/gcp.md`, `recipes/fnox.md`,
+  `recipes/clerk.md`, `recipes/ci.md`, `recipes/a2a-server.md`,
+  `recipes/generate-dockerfile.md`, `recipes/macos-menubar-app.md`.
+- Specialized access and agent-integration contracts: `handbook/access.md`,
+  `handbook/sign-in.md`, `handbook/service-access.md`, `handbook/agent-services.md`,
+  `handbook/conversations.md`, `handbook/mcp-apps.md`, `handbook/release.md`.
+- Dated implementation observations: `evidence/`.
+- Skills MCP server: `server/`. Astro web build: `site/`. Updates feed: `CHANGELOG.md`.
 
-Paths without a directory above are also under `handbook/`.
-There is no numbered STD/GDE/NOTE registry. Put a decision and its explanation
-together, link longer procedures, and keep dated observations in `evidence/`.
-Do not rebuild the old hierarchy or maintain a second skill inventory.
+## Safety invariants
 
-## Authority and safety
-
-- Draft guidance is a proposal unless a project explicitly adopts it. Only a person
-  can ratify policy. This redesign does not ratify the former Draft standards.
 - Preserve per-client Clerk/OAuth isolation, production-like preview behavior,
   protected production data, and the distinction between machine and human authority.
 - Develop and verify in a reproducible cloud workspace. Record genuine local exceptions.
@@ -49,25 +41,16 @@ Do not rebuild the old hierarchy or maintain a second skill inventory.
 
 ## Implement and verify
 
-`handbook/navigation.json` is the single topic navigation. Published Markdown
-needs title, summary, and status. Evidence needs its actual checked date and source
-revisions. Approval metadata is required for In force, never inferred by an agent.
-Record substantive handbook, recipe, and skill changes in `CHANGELOG.md`
-(`## YYYY-MM-DD — Title`), which renders `changelog.html` and `feed.xml`.
+Keep `handbook.md` as the single master document; do not scatter core principles across
+fragmented topic files or reintroduce `Draft` / `In force` ratification ceremony. Keep the
+copyable agent prompt in `handbook.md` and `README.md` identical. Record substantive
+handbook, recipe, and skill changes in `CHANGELOG.md` (`## YYYY-MM-DD — Title`), which
+renders `changelog.html` and `feed.xml`.
 
-Build: `mise run handbook:build` → `out/handbook/`.
-Validate: `mise run lint` and `mise run test`.
-Individual checks: `docs:validate`, `skills:check`, `design:validate`.
-Preview: `mise run handbook:preview`, through a managed cloud service/portal.
+Build site: `mise run handbook:build` -> `out/handbook/`.
+Validate & test: `mise run lint`, `mise run test`, `mise run server:test`, `mise run server:build`.
+Preview: `mise run handbook:preview`.
 
-Inspect rendered desktop and narrow states after UI edits. Test copy/search/catalog
-interactions in the browser. Structural checks do not prove that advice agrees,
-commands work with live accounts, or a deployment has accepted authenticated traffic.
-
-Keep `skills/VENDORED.md` attribution intact. The root `skills-lock.json` is the
-default skill set, and `.agents/skills/` holds its committed installs; change both with
-the skills CLI. The catalog derives the inventory rather than copying tables into prose.
-
-GitHub Actions `.github/workflows/pages.yml` publishes `main`; it does not provide
-PR previews. Do not push, deploy, provision credentials, or modify live access
-without authorization. `docs/testing.md` records this repo's checks and operational gaps.
+Inspect rendered desktop and narrow states after UI edits and test copy/tab/catalog
+interactions in the browser. Keep `skills/VENDORED.md` attribution intact. Do not push,
+merge, deploy, provision credentials, or modify live access without authorization.

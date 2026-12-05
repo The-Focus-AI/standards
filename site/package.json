@@ -1,0 +1,15 @@
+{
+  "name": "focus-standards-site",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev --port 8900 --host",
+    "build": "astro build",
+    "preview": "astro preview --port 8900 --host"
+  },
+  "dependencies": {
+    "@astrojs/mdx": "^4.3.0",
+    "astro": "^5.16.0"
+  }
+}
