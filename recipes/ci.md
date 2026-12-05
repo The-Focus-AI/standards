@@ -232,3 +232,66 @@ Before claiming the loop works, exercise repeated and concurrent failures,
 near-match fingerprints, pagination, Slack `ok: false`, ambiguous timeouts,
 replayed events, and recovery in an authorized test repository/channel. None of
 those external integrations is configured or verified merely by this outline.
+
+## Scheduled production feedback triage
+
+For `beta` and `production` applications with an in-app `feedback` table, run the
+`triage-feedback` skill on a cloud schedule (`handbook.md`) using two separated jobs so
+the credential reading production feedback rows never enters the code-synthesis or
+Preview Server environment:
+
+```yaml
+name: triage-feedback
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+concurrency:
+  group: triage-feedback
+  cancel-in-progress: false
+jobs:
+  triage:
+    runs-on: ubuntu-latest
+    environment: feedback-triage
+    permissions:
+      contents: read
+      issues: write
+    outputs:
+      ready_issue: ${{ steps.poll.outputs.ready_issue }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: jdx/mise-action@v2
+      - run: mise run install
+      - id: poll
+        env:
+          # Least-privilege role: SELECT on feedback + UPDATE on triage tracking columns only
+          FEEDBACK_TRIAGE_DATABASE_URL: ${{ secrets.FEEDBACK_TRIAGE_DATABASE_URL }}
+          APP_ADMIN_URL: ${{ vars.APP_ADMIN_URL }}
+          SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
+          SLACK_TRIAGE_CHANNEL: ${{ vars.SLACK_TRIAGE_CHANNEL }}
+          GH_TOKEN: ${{ secrets.TRIAGE_GH_TOKEN }}
+        run: mise run triage:feedback
+
+  draft-preview-pr:
+    needs: triage
+    if: needs.triage.outputs.ready_issue != ''
+    runs-on: ubuntu-latest
+    environment: non-prod-builder
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: jdx/mise-action@v2
+      - run: mise run install
+      - env:
+          GH_TOKEN: ${{ secrets.BUILDER_GH_TOKEN }}
+          SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
+        run: mise run work:issue "${{ needs.triage.outputs.ready_issue }}"
+```
+
+On Google Cloud native projects, run `mise run triage:feedback` as a **Cloud Run Job**
+triggered by **Cloud Scheduler** with a dedicated service account holding
+`roles/logging.viewer` and Secret Accessor on the narrow `feedback-triage-db-url` secret
+([recipes/gcp.md](gcp.md)).

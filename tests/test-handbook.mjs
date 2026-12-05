@@ -114,6 +114,22 @@ test("Astro build emits clean master index, MCP and prompt quickstart, reference
   assert.ok(existsSync(join(OUT, "skills.html")));
   assert.ok(existsSync(join(OUT, "changelog.html")));
 
+  // Skills catalog highlights Minimum recommended set and links to upstream repositories
+  const skillsHtml = readFileSync(join(OUT, "skills.html"), "utf8");
+  assert.match(skillsHtml, /Minimum recommended skill set/);
+  assert.match(skillsHtml, /triage-feedback/);
+  assert.match(skillsHtml, /https:\/\/github\.com\/mattpocock\/skills\/tree\/a496f55/);
+  assert.match(skillsHtml, /https:\/\/github\.com\/cursor\/plugins\/tree\/4dd1d05/);
+  assert.match(skillsHtml, /https:\/\/github\.com\/The-Focus-AI\/session-spec-verify\/tree\//);
+  assert.match(skillsHtml, /https:\/\/github\.com\/GoogleChrome\/modern-web-guidance\/tree\//);
+
+  // Public GCP and Clerk recipes use generic placeholder project names
+  const gcpMd = readFileSync(join(ROOT, "recipes/gcp.md"), "utf8");
+  assert.match(gcpMd, /acme-api/);
+  assert.match(gcpMd, /client-a-prod/);
+  const clerkMd = readFileSync(join(ROOT, "recipes/clerk.md"), "utf8");
+  assert.match(clerkMd, /client-a\.example\.com/);
+
   // Self-hosted WOFF2 fonts + license
   assert.ok(existsSync(join(OUT, "fonts/source-serif-4-latin-400-normal.woff2")));
   assert.ok(existsSync(join(OUT, "fonts/OFL.txt")));

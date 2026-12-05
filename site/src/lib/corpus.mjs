@@ -141,9 +141,22 @@ export function loadChangelog() {
   };
 }
 
+function parseVendoredProvenance() {
+  const vendoredPath = join(REPO_ROOT, "skills/VENDORED.md");
+  const map = new Map();
+  if (!existsSync(vendoredPath)) return map;
+  const raw = readFileSync(vendoredPath, "utf8");
+  const vendoredSection = raw.split(/^## Vendored\s*$/m)[1]?.split(/^## /m)[0] ?? "";
+  for (const m of vendoredSection.matchAll(/^\|\s*`([a-z0-9-]+)`\s*\|\s*([^\s|]+)\s*\|\s*`([0-9a-f]+)`\s*\|/gm)) {
+    map.set(m[1], { upstreamRepo: m[2], upstreamRef: m[3] });
+  }
+  return map;
+}
+
 export function loadSkillsCatalog() {
   const lockPath = join(REPO_ROOT, "skills-lock.json");
   const lock = existsSync(lockPath) ? JSON.parse(readFileSync(lockPath, "utf8")).skills ?? {} : {};
+  const vendoredMap = parseVendoredProvenance();
   const skillsDir = join(REPO_ROOT, "skills");
   const ownedDirs = existsSync(skillsDir)
     ? readdirSync(skillsDir).filter((d) => statSync(join(skillsDir, d)).isDirectory()).sort()
@@ -166,26 +179,51 @@ export function loadSkillsCatalog() {
         description = data.description || "";
       }
     }
+    const vendored = vendoredMap.get(name);
+    const upstreamSource = vendored ? vendored.upstreamRepo : meta.source;
+    const upstreamRef = vendored ? vendored.upstreamRef : (meta.ref || "");
+    const upstreamUrl = upstreamRef
+      ? `https://github.com/${upstreamSource}/tree/${upstreamRef}`
+      : `https://github.com/${upstreamSource}`;
+
     entries.push({
       name,
       source: meta.source,
+      upstreamSource,
+      upstreamRef,
+      upstreamUrl,
       path: meta.skillPath,
       ref: meta.ref || "",
       selection: "Default",
+      recommended: true,
       description,
-      url: `https://github.com/${meta.source}/blob/${meta.ref || "main"}/${meta.skillPath}`,
+      url: isOwned
+        ? `https://github.com/The-Focus-AI/standards/blob/main/skills/${name}/SKILL.md`
+        : `https://github.com/${meta.source}/blob/${meta.ref || "main"}/${meta.skillPath}`,
     });
   }
 
   for (const name of ownedDirs) {
     if (seenOwned.has(name)) continue;
     const { data } = parseFrontmatter(readFileSync(join(skillsDir, name, "SKILL.md"), "utf8"));
+    const vendored = vendoredMap.get(name);
+    const upstreamSource = vendored ? vendored.upstreamRepo : "The-Focus-AI/standards";
+    const upstreamRef = vendored ? vendored.upstreamRef : "";
+    const upstreamUrl = upstreamRef
+      ? `https://github.com/${upstreamSource}/tree/${upstreamRef}`
+      : `https://github.com/${upstreamSource}/blob/main/skills/${name}/SKILL.md`;
+    const recommended = name === "triage-feedback";
+
     entries.push({
       name,
       source: "The-Focus-AI/standards",
+      upstreamSource,
+      upstreamRef,
+      upstreamUrl,
       path: `skills/${name}/SKILL.md`,
       ref: "",
       selection: "Optional",
+      recommended,
       description: data.description || "",
       url: `https://github.com/The-Focus-AI/standards/blob/main/skills/${name}/SKILL.md`,
     });
@@ -193,6 +231,7 @@ export function loadSkillsCatalog() {
 
   return entries.sort((a, b) => {
     if (a.selection !== b.selection) return a.selection === "Default" ? -1 : 1;
+    if (a.recommended !== b.recommended) return a.recommended ? -1 : 1;
     return a.name.localeCompare(b.name);
   });
 }

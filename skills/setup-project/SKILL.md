@@ -142,7 +142,10 @@ pins the project already has; compare source, path, and ref, not just names.
 
 For projects at `alpha` or higher (or whenever authorized), initialize the Freshware
 `docs/` layout (`docs/INDEX.md`, `docs/standards/`, `docs/specs/`, `docs/oracles/`,
-`docs/decisions.jsonl`) via `spec-distill`'s `check-specs.ts init` (`handbook.md`).
+`docs/decisions.jsonl`) via `spec-distill`'s `check-specs.ts init` (`handbook.md`). When a
+`beta` or `production` project captures user feedback in a database `feedback` table, also
+recommend `install_skill({ skill: "triage-feedback" })` and the scheduled cloud triage
+workflow in `recipes/ci.md`.
 
 ### AGENTS.md
 

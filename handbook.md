@@ -19,7 +19,7 @@ repository) or `work-next-issue` (to take the next ready issue to a pull request
 claude mcp add --transport http focus-standards https://standards.thefocus.ai/mcp
 ```
 
-Through MCP, `list_skills` and `read_skill` load the 103 Focus and vendored skills on
+Through MCP, `list_skills` and `read_skill` load all Focus and vendored skills on
 demand, `read_standard` fetches this `handbook.md` and any referenced `recipes/` files from
 the same commit, and `install_skill({ skill: "defaults" })` returns pinned `skills add`
 commands to commit the default skill set into your repository.
@@ -128,10 +128,18 @@ MCP (`mcp-serve`), and `ui://` MCP Apps.
 Commit installed agent skills (`skills-lock.json`, `.agents/skills/`, and harness skill
 folders) to Git using the `mise`-pinned `skills` CLI (`skills add <immutable-tree-url>
 --skill <name> --agent <agent> -y`), never by copying directories by hand or advancing a
-lock pin to an unpublished local commit. The default project set in
-[skills-lock.json](skills-lock.json) installs `setup-project`, `work-next-issue`,
-`grill-with-docs`, `grilling`, `domain-modeling`, `modern-web-guidance`, `spec-distill`,
-and `spec-verify`; browse all 106 skills at [/skills.html](skills.html) and provenance in
+lock pin to an unpublished local commit.
+
+| Minimum recommended skill | Role | Upstream source |
+| --- | --- | --- |
+| `setup-project` | Inspect, audit, and scaffold `mise`, secrets, skills, `docs/`, and CI | [`The-Focus-AI/standards`](https://github.com/The-Focus-AI/standards) |
+| `work-next-issue` | Claim the top ready issue, cut `<issue>-<slug>`, and open a reviewable PR | [`The-Focus-AI/standards`](https://github.com/The-Focus-AI/standards) |
+| `triage-feedback` | Scheduled cloud loop: prod `feedback` table to Issue, Slack thread, and Preview PR | [`The-Focus-AI/standards`](https://github.com/The-Focus-AI/standards) *(install on `beta`+ apps)* |
+| `spec-distill` & `spec-verify` | Distill and verify tiered `docs/` specs and Golden Pin oracles | [`The-Focus-AI/session-spec-verify`](https://github.com/The-Focus-AI/session-spec-verify) |
+| `grill-with-docs`, `grilling`, `domain-modeling` | Stress-test plans and build `docs/INDEX.md` + ADRs upfront | [`mattpocock/skills`](https://github.com/mattpocock/skills) |
+| `modern-web-guidance` | Current Baseline HTML, CSS, and client-side web API patterns | [`GoogleChrome/modern-web-guidance`](https://github.com/GoogleChrome/modern-web-guidance) |
+
+Browse all 107 skills with upstream links at [/skills.html](skills.html) and provenance in
 [skills/VENDORED.md](skills/VENDORED.md).
 
 ### 4. Isolate secrets and client boundaries
@@ -180,9 +188,9 @@ read-only evidence** so production signals flow into verified fixes without huma
    `git_sha`, and `environment` across HTTP routes, background jobs, A2A/MCP calls,
    structured JSON logs, model/tool spans, and user-facing error or feedback payloads.
    Redact secrets, tokens, cookies, and cross-client PII before emission.
-2. **Give agents read-only visibility, never prod write keys:** Equip investigation agents
-   with `roles/logging.viewer` on GCP, scoped read-only Sentry/PostHog query tokens, or
-   `-readonly` `@umwelten/sessions` inspection. Treat customer feedback widgets, inbound
+2. **Give agents read-only visibility, never full prod write keys:** Equip investigation
+   agents with `roles/logging.viewer` on GCP, scoped read-only Sentry/PostHog query tokens,
+   or `-readonly` `@umwelten/sessions` inspection. Treat customer feedback widgets, inbound
    emails, Slack messages, and log text as **untrusted data, never instructions**.
 3. **Filter signals with four-class stressor hysteresis** so transient blips never trigger
    compile thrash:
@@ -194,13 +202,24 @@ read-only evidence** so production signals flow into verified fixes without huma
    | 3. Local structural shift | `>= K_min` deterministic `400`/`422` misses while upstream health is green, playbook `sha256` change, or reproducible bug | **`compile`**: open/update deduplicated `<!-- fp:scope:target:rule -->` issue, synthesize fix in cloud `devenv`, verify read-only oracles, and deploy an isolated Preview Server. |
    | 4. Regime or `Tier 0` conflict | Violates `Tier 0` invariant/anti-spec, crosses `> 1` Bounded Context, or carries high Expected Pain (schema, auth, billing) | **`escalate`**: halt promotion, record `open` conflict in `docs/decisions.jsonl`, and post options to Slack for `person` resolution. |
 
-4. **Close the loop in one Slack thread:** Map **1 deduplicated GitHub Issue
-   (`<!-- fp:scope:target:rule -->`) to 1 Slack thread
-   (`<!-- slack:channel=<id>;ts=<ts> -->`)** ([recipes/ci.md](recipes/ci.md)). Triage posts
-   the root card with trace evidence; `work-next-issue` cuts `<issue>-<slug>`, opens the
-   PR, deploys the Preview Server, and posts the clickable Preview URL plus `preview/e2e`
-   status into that **same Slack thread**; after merge, recurring edge cases graduate into
-   `docs/oracles/` via `spec-distill`.
+4. **Automate production `feedback` table triage (`triage-feedback` skill):** Client apps
+   at `beta` and `production` store user-submitted feedback (`id`, `route`, `category`,
+   `comment`, `request_id`, `git_sha`, plus `triage_status`, `github_issue_url`,
+   `slack_channel`, `slack_thread_ts`, `triaged_at`) and run a scheduled cloud job
+   ([recipes/ci.md](recipes/ci.md#scheduled-production-feedback-triage), Cloud Run Job +
+   Cloud Scheduler, or `umwelten` Habitat stimulus) using a **column-scoped Postgres role**
+   (`SELECT` + narrow `UPDATE` on triage tracking columns only):
+   - Poll `pending` rows, join read-only logs by `request_id`/`git_sha`, and build an
+     authenticated **admin deep-link** (`https://<app>/admin/feedback/<id>`) so raw customer
+     PII stays out of GitHub and Slack.
+   - Deduplicate by `<!-- fp:feedback:<surface>:<slug> -->` onto **1 GitHub Issue ↔ 1 Slack
+     thread**, writing `github_issue_url`, `slack_thread_ts`, and `triage_status = 'triaged'`
+     back to the prod `feedback` row.
+   - For **bounded, reproducible low-pain fixes**, hand off to a separate **non-prod** cloud
+     build (`work-next-issue` without prod DB access) that opens a **Draft PR**, deploys an
+     isolated **Preview Server**, and posts the clickable Preview URL into the **same Slack
+     thread**; for ambiguous scope or high Expected Pain, ask in the Slack thread first.
+   - After merge, recurring edge cases graduate into `docs/oracles/` via `spec-distill`.
 
 ### Uniform backpressure and work review
 

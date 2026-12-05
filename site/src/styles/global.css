@@ -67,7 +67,7 @@ html {
   color: var(--ink);
   font-family: var(--font-serif);
   line-height: 1.65;
-  scroll-padding-block-start: 4.5rem;
+  scroll-padding-block-start: 6rem;
 }
 
 body {
@@ -521,6 +521,69 @@ th {
 }
 
 /* Skills Catalog */
+.recommended-panel {
+  margin-block-end: 2.5rem;
+  padding: 1.25rem;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-inline-start: 3.5px solid var(--accent);
+  border-radius: 6px;
+  font-family: var(--font-sans);
+}
+.recommended-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  margin-block-end: 0.75rem;
+}
+.recommended-head > div {
+  flex: 1 1 18rem;
+  min-width: 0;
+}
+.recommended-head h2 {
+  margin: 0 0 0.25rem;
+  font-family: var(--font-serif);
+  font-size: var(--text-h2);
+  font-weight: 600;
+  line-height: 1.2;
+}
+.recommended-head p {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+.recommended-code {
+  margin: 0 0 1rem;
+  padding: 0.65rem 0.875rem;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  overflow-x: auto;
+}
+.recommended-list {
+  border-block-start: 1px solid var(--line);
+}
+.recommended-item {
+  padding: 0.75rem 0;
+  border-block-end: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+.recommended-item:last-child {
+  border-block-end: 0;
+  padding-block-end: 0;
+}
+.catalog-heading {
+  font-family: var(--font-serif);
+  font-size: var(--text-h2);
+  font-weight: 600;
+  margin: 0 0 0.875rem;
+}
 .catalog-controls {
   display: flex;
   flex-wrap: wrap;
@@ -537,6 +600,7 @@ th {
   border-radius: 4px;
   background: var(--bg);
   color: var(--ink);
+  max-width: 100%;
 }
 .catalog-controls input {
   flex: 1 1 14rem;
@@ -557,19 +621,28 @@ th {
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 0.5rem;
+  gap: 0.35rem 0.75rem;
 }
-.skill-row-head a {
+.skill-row-head > a {
   color: var(--accent);
   font-weight: 600;
   text-decoration: none;
 }
-.skill-row-head a:hover {
+.skill-row-head > a:hover {
   text-decoration: underline;
 }
 .skill-meta {
   font-size: var(--text-sm);
   color: var(--muted);
+}
+.skill-meta .upstream-link {
+  color: var(--ink);
+  font-weight: 400;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.skill-meta .upstream-link:hover {
+  color: var(--accent);
 }
 .skill-desc {
   margin: 0;

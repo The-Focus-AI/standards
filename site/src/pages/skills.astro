@@ -3,70 +3,121 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 import { loadSkillsCatalog } from "../lib/corpus.mjs";
 
 const skills = loadSkillsCatalog();
-const sources = [...new Set(skills.map((s) => s.source))];
+const recommendedSkills = skills.filter((s) => s.recommended);
+const upstreamSources = [...new Set(skills.map((s) => s.upstreamSource))].sort();
 const defaultCount = skills.filter((s) => s.selection === "Default").length;
 const optionalCount = skills.length - defaultCount;
+const installDefaultsSnippet = `install_skill({ skill: "defaults" })`;
+const headings = [
+  { depth: 2, slug: "minimum-recommended", text: "Minimum recommended skill set" },
+  { depth: 2, slug: "all-skills", text: `All ${skills.length} skills` },
+];
 ---
 
 <BaseLayout
   title="Agent skills catalog"
-  description="Default and optional agent skills maintained and locked in The-Focus-AI/standards."
+  description="Minimum recommended and optional agent skills maintained and locked in The-Focus-AI/standards."
   currentPath="/skills.html"
+  headings={headings}
 >
   <div class="doc-head">
     <h1>Agent skills catalog</h1>
     <p class="doc-summary">
-      {defaultCount} default skills installed into every project via <code>install_skill(&#123; skill: "defaults" &#125;)</code>, plus {optionalCount} optional skills served on demand over MCP.
+      Commit the minimum recommended set to every repository, and load or install any of the {optionalCount} optional skills on demand through <code>standards.thefocus.ai/mcp</code>.
     </p>
     <div class="doc-meta-links">
       <a href="/#3-standardize-on-umwelten-and-committed-skills">Skill installation rules</a>
       <a href="https://github.com/The-Focus-AI/standards/blob/main/skills-lock.json">skills-lock.json</a>
-      <a href="https://github.com/The-Focus-AI/standards/blob/main/skills/VENDORED.md">Provenance</a>
+      <a href="https://github.com/The-Focus-AI/standards/blob/main/skills/VENDORED.md">Upstream provenance</a>
     </div>
   </div>
 
-  <div class="catalog-controls">
-    <input
-      id="skill-search"
-      type="search"
-      placeholder="Filter skills by name, source, or description..."
-      aria-label="Filter skills"
-    />
-    <select id="skill-selection" aria-label="Filter by selection">
-      <option value="">All ({skills.length})</option>
-      <option value="Default">Default ({defaultCount})</option>
-      <option value="Optional">Optional ({optionalCount})</option>
-    </select>
-    <select id="skill-source" aria-label="Filter by source">
-      <option value="">All sources</option>
-      {sources.map((src) => (
-        <option value={src}>{src}</option>
+  <section class="recommended-panel" aria-labelledby="minimum-recommended">
+    <div class="recommended-head">
+      <div>
+        <h2 id="minimum-recommended">Minimum recommended skill set</h2>
+        <p>
+          Start every repository with the {defaultCount} locked defaults via MCP <code>{installDefaultsSnippet}</code>, plus <code>triage-feedback</code> once the app stores user feedback in production.
+        </p>
+      </div>
+      <span class="copy-wrap">
+        <button type="button" class="copy-button" command="--copy" commandfor="defaults-call">
+          Copy MCP call
+        </button>
+        <span class="copy-tip" role="status"></span>
+      </span>
+    </div>
+    <pre id="defaults-call" class="recommended-code">{installDefaultsSnippet}</pre>
+
+    <div class="recommended-list">
+      {recommendedSkills.map((s) => (
+        <article class="recommended-item">
+          <div class="skill-row-head">
+            <a href={s.url}>{s.name}</a>
+            <span class="skill-meta">
+              {s.selection === "Default" ? "Default lock" : "Recommended for beta/prod"} · Upstream:{" "}
+              <a class="upstream-link" href={s.upstreamUrl}>
+                {s.upstreamSource}{s.upstreamRef ? ` @ ${s.upstreamRef.slice(0, 7)}` : ""}
+              </a>
+            </span>
+          </div>
+          {s.description && <p class="skill-desc">{s.description}</p>}
+        </article>
       ))}
-    </select>
-  </div>
+    </div>
+  </section>
 
-  <p id="skill-count" role="status" class="skill-meta" style="margin: 0 0 0.75rem;">
-    Showing {skills.length} skills
-  </p>
+  <section aria-labelledby="all-skills">
+    <h2 id="all-skills" class="catalog-heading">All {skills.length} skills</h2>
 
-  <div class="skill-list" id="skill-list">
-    {skills.map((s) => (
-      <article
-        class="skill-row"
-        data-query={`${s.name} ${s.source} ${s.path} ${s.description}`.toLowerCase()}
-        data-selection={s.selection}
-        data-source={s.source}
-      >
-        <div class="skill-row-head">
-          <a href={s.url}>{s.name}</a>
-          <span class="skill-meta">
-            {s.selection} · {s.source}{s.ref ? ` @ ${s.ref.slice(0, 7)}` : ""}
-          </span>
-        </div>
-        {s.description && <p class="skill-desc">{s.description}</p>}
-      </article>
-    ))}
-  </div>
+    <div class="catalog-controls">
+      <input
+        id="skill-search"
+        type="search"
+        placeholder="Filter skills by name, upstream repo, or description..."
+        aria-label="Filter skills"
+      />
+      <select id="skill-selection" aria-label="Filter by selection">
+        <option value="">All ({skills.length})</option>
+        <option value="Recommended">Minimum recommended ({recommendedSkills.length})</option>
+        <option value="Default">Default lock ({defaultCount})</option>
+        <option value="Optional">Optional ({optionalCount})</option>
+      </select>
+      <select id="skill-source" aria-label="Filter by upstream source">
+        <option value="">All upstream sources ({upstreamSources.length})</option>
+        {upstreamSources.map((src) => (
+          <option value={src}>{src}</option>
+        ))}
+      </select>
+    </div>
+
+    <p id="skill-count" role="status" class="skill-meta" style="margin: 0 0 0.75rem;">
+      Showing {skills.length} skills
+    </p>
+
+    <div class="skill-list" id="skill-list">
+      {skills.map((s) => (
+        <article
+          class="skill-row"
+          data-query={`${s.name} ${s.upstreamSource} ${s.source} ${s.path} ${s.description}`.toLowerCase()}
+          data-selection={s.selection}
+          data-recommended={s.recommended ? "true" : "false"}
+          data-source={s.upstreamSource}
+        >
+          <div class="skill-row-head">
+            <a href={s.url}>{s.name}</a>
+            <span class="skill-meta">
+              {s.selection === "Default" ? "Default" : s.recommended ? "Recommended" : "Optional"} · Upstream:{" "}
+              <a class="upstream-link" href={s.upstreamUrl}>
+                {s.upstreamSource}{s.upstreamRef ? ` @ ${s.upstreamRef.slice(0, 7)}` : ""}
+              </a>
+            </span>
+          </div>
+          {s.description && <p class="skill-desc">{s.description}</p>}
+        </article>
+      ))}
+    </div>
+  </section>
 
   <script is:inline>
     const qInput = document.getElementById("skill-search");
@@ -81,9 +132,12 @@ const optionalCount = skills.length - defaultCount;
       const src = srcSelect.value;
       let visible = 0;
       for (const row of rows) {
+        const matchesSel =
+          !sel ||
+          (sel === "Recommended" ? row.dataset.recommended === "true" : row.dataset.selection === sel);
         const ok =
           (!q || row.dataset.query.includes(q)) &&
-          (!sel || row.dataset.selection === sel) &&
+          matchesSel &&
           (!src || row.dataset.source === src);
         row.hidden = !ok;
         if (ok) visible += 1;

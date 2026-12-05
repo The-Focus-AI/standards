@@ -1,9 +1,10 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
-import { loadMasterHandbook } from "../lib/corpus.mjs";
+import { loadMasterHandbook, loadSkillsCatalog } from "../lib/corpus.mjs";
 import { renderMarkdown } from "../lib/render.mjs";
 
 const master = loadMasterHandbook();
+const skillsCount = loadSkillsCatalog().length;
 const { html, headings } = await renderMarkdown(master.mainBody, "handbook.md");
 const mcpCommand = `claude mcp add --transport http focus-standards https://standards.thefocus.ai/mcp`;
 ---
@@ -21,7 +22,7 @@ const mcpCommand = `claude mcp add --transport http focus-standards https://stan
     </p>
     <div class="doc-meta-links">
       <a href="/handbook.md">Read raw handbook.md</a>
-      <a href="/skills.html">Browse 106 agent skills</a>
+      <a href="/skills.html">Browse {skillsCount} agent skills</a>
       <a href="https://github.com/The-Focus-AI/standards/blob/main/handbook.md">Edit on GitHub</a>
     </div>
   </div>

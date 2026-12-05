@@ -8,17 +8,19 @@ Subscribe via [the RSS feed](https://standards.thefocus.ai/feed.xml) to consume 
 entries in Focus.AI Labs or any feed reader. Formatting, typo, and lint-only commits
 are omitted.
 
-## 2026-12-05 — Unify into one master handbook.md on Astro with Freshware, feedback loops, and maturity
+## 2026-12-05 — Unify into one master handbook.md on Astro with Freshware, feedback triage, and maturity
 
 Consolidated the fragmented handbook pages into one agent-first master document
 ([handbook.md](handbook.md)) and replaced the custom 3,000-line static generator and
 `Draft` / `In force` ceremony with Astro (`site/`). Put the two project entry points
 (**Attach `standards.thefocus.ai/mcp`** or **Copy prompt**), core principles, Freshware
-three-tier mutation hygiene, closed-loop forward/backward feedback (four-class stressor
-triage into 1 Issue / 1 Slack thread / 1 Preview Server), the five-stage maturity ladder
-(`prototype` through `production`), and stack embodiments (Vercel, Google Cloud Native
-with Pattern C Secret Manager and Cloud Run `--tag pr-<N>` previews, and `umwelten`
-habitats) front and center.
+three-tier mutation hygiene, closed-loop forward/backward feedback, the scheduled
+production feedback database triage automation (`triage-feedback` skill), the five-stage
+maturity ladder (`prototype` through `production`), and stack embodiments (Vercel, Google
+Cloud Native with Pattern C Secret Manager and Cloud Run `--tag pr-<N>` previews, and
+`umwelten` habitats) front and center. Highlighted the minimum recommended skill set and
+upstream repository links on [/skills.html](skills.html), and sanitized client/project
+names from public GCP and Clerk recipes.
 
 - [Master engineering handbook](handbook.md)
 - [Deploy on GCP](recipes/gcp.md)
