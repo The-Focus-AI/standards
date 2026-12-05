@@ -8,6 +8,16 @@ Subscribe via [the RSS feed](https://standards.thefocus.ai/feed.xml) to consume 
 entries in Focus.AI Labs or any feed reader. Formatting, typo, and lint-only commits
 are omitted.
 
+## 2026-12-04 — Add modern-web-guidance to default skills
+
+Added `modern-web-guidance` from
+[GoogleChrome/modern-web-guidance](https://github.com/GoogleChrome/modern-web-guidance)
+(pinned at `9eb7c2884b645e85d6da1731fcaa96f5146f01a6`, v1.0.3) to the default project
+skill set in [skills-lock.json](skills-lock.json) and `.agents/skills/`, so
+`install_skill({ skill: "defaults" })` installs it alongside the existing defaults.
+
+- [Install and maintain skills](handbook/skills.md)
+
 ## 2026-12-01 — Vendor third-party skills
 
 The 88 third-party skills of the former lock (Matt Pocock's, pstack, Firecrawl,

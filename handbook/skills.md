@@ -10,8 +10,10 @@ optional capabilities, groups external sources, and exposes the actual paths
 and revisions. Do not maintain another inventory in prose.
 
 The default set is the root lock: `setup-project` and `work-next-issue`,
-`grill-with-docs` with the `grilling` and `domain-modeling` skills it calls, and
-`spec-distill` and `spec-verify` from
+`grill-with-docs` with the `grilling` and `domain-modeling` skills it calls,
+`modern-web-guidance` from
+[GoogleChrome/modern-web-guidance](https://github.com/GoogleChrome/modern-web-guidance),
+and `spec-distill` and `spec-verify` from
 [session-spec-verify](https://github.com/The-Focus-AI/session-spec-verify).
 Everything else is optional and chosen per project. Third-party skills (Matt
 Pocock's, pstack, Firecrawl, and others) are vendored under `skills/` with their

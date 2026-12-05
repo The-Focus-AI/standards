@@ -22,6 +22,13 @@
       "skillPath": "skills/grilling/SKILL.md",
       "computedHash": "03d65d0473566562b08a27fe20c982e97cf00523c40e6010acbee89f7a26d652"
     },
+    "modern-web-guidance": {
+      "source": "GoogleChrome/modern-web-guidance",
+      "ref": "9eb7c2884b645e85d6da1731fcaa96f5146f01a6",
+      "sourceType": "github",
+      "skillPath": "skills/modern-web-guidance/SKILL.md",
+      "computedHash": "cfe7f24e2e66619ad6e1235c8cb698d7a45ec6f8d0a0732c8cecc72e2b3f86ce"
+    },
     "setup-project": {
       "source": "The-Focus-AI/standards",
       "ref": "f1183ad6d1b1c23037e604e12461462e65e9bfe5",
