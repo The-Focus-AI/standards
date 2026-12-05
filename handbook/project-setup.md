@@ -22,28 +22,51 @@ for an empty directory and for an existing repository.
 Without MCP, give the agent the prompt in [Update a project](update-project.md). It
 reads the same pages over HTTP.
 
-## Choose what the project needs
+## Separate principles from stack embodiments
 
-Record the product, client boundary, runtime, package manager, deployment target,
-required secrets, and checks. Use TypeScript and pnpm for new application work,
-Clerk for sign-in, and Postgres for relational data unless an existing stack or
-product requirement gives a reason to choose otherwise. Neon is the usual
-Postgres host for Vercel apps. These are Focus defaults, not A2A protocol requirements.
+Every Focus project shares the same **principles**: reproducible cloud `devenv`
+(`mise.toml` + `.agents/environment.json`), committed agent [skills](skills.md),
+[freshware](freshware.md) spec and oracle hygiene (`docs/` via `spec-distill` and
+`spec-verify`), secret preflight safety ([Handle secrets](secrets.md)), per-client
+isolation, and uniform backpressure scaled to declared
+[maturity](release.md#name-who-can-release).
 
-Do not add a frontend framework, database, or Node application manifest to a
-project that does not need one. Record consequential exceptions in its agent guide.
+How those principles are embodied depends on the deployment boundary and maturity stage:
 
-## What a set-up project has
+| Stack embodiment | Compute & previews | Data & sign-in | Secrets & telemetry |
+| --- | --- | --- | --- |
+| Vercel + SaaS | [Vercel](../recipes/vercel.md) with automatic PR Previews | Neon Postgres (`dev`/`beta` shared DB; prod isolated) + [Clerk](sign-in.md) | Company 1Password + [fnox](../recipes/fnox.md) → Vercel env; Sentry + PostHog |
+| Google Cloud native | [Cloud Run](../recipes/gcp.md) with `--no-traffic --tag pr-<N>` revision URLs | Cloud SQL / AlloyDB (`dev`/`beta` shared DB; prod isolated) + Identity Platform or Clerk | Native **GCP Secret Manager** via IAM/WIF (or 1Password → GSM sync); Cloud Logging & Trace |
+| `umwelten` Habitat / TS agent | [`@umwelten/habitat`](https://github.com/The-Focus-AI/umwelten) (`serveHabitat`, Cloud Run, or [Gaia VM](../evidence/gaia-runtime.md)) | `habitat.sqlite` (`pi-durable`) or Postgres + A2A / OAuth 2.1 MCP ([agent services](agent-services.md)) | Cloud secret store or `fnox`; `@umwelten/sessions`, `@umwelten/evaluation`, OTel |
 
-- [Development tasks](development.md) in `mise.toml` for the actual stack, with tools
-  added through `mise use`.
-- [Secret boundaries](secrets.md) recorded before credentials are supplied, and the
-  `setup` task from [the fnox recipe](../recipes/fnox.md) when there are secrets.
-- [Skills](skills.md) installed with the skills CLI and committed: the defaults plus
-  any the project chose.
-- An `AGENTS.md` describing the stack, tasks, secret preflight, and owner-approved
-  maturity, which stays unassessed until the owner approves it.
-- CI and a [release record](release.md) from [the CI recipe](../recipes/ci.md).
+Use TypeScript and `pnpm` for new application and agent work unless an existing stack
+or domain constraint calls for Python, Go, Rust, or Swift. Standardize agent loops,
+multi-model evaluations, calibrated `Jev` gates, and session inspection on
+[`umwelten`](https://github.com/The-Focus-AI/umwelten) (`@umwelten/pi`,
+`@umwelten/evaluation`, `@umwelten/sessions`, `@umwelten/habitat`) rather than
+bespoke per-repo wrappers. Do not add a frontend framework, database, or Node
+manifest to a project that does not need one.
+
+## Scale ceremony to project maturity
+
+Match setup depth to the project's [maturity stage](release.md#name-who-can-release)
+(`prototype` → `development` → `alpha` → `beta` → `production`; omitted maturity is
+`unassessed`):
+
+- **`prototype` spike**: Keep ceremony minimal so ideas can be tested in minutes—
+  `mise.toml`, `.agents/environment.json`, `.gitignore`, placeholder `.env.example`
+  (with local `.env.local` or workspace env), committed default [skills](skills.md),
+  `AGENTS.md`, and one runnable smoke or `@umwelten/evaluation` check. Local SQLite
+  (`habitat.sqlite`) or a throwaway dev DB is enough.
+- **`development` → `beta`**: Add `.github/workflows/ci.yml` and `docs/testing.md`
+  ([CI recipe](../recipes/ci.md)), wire the stack's cloud secret store
+  ([secrets](secrets.md)), initialize `docs/INDEX.md` and tiered specs/oracles as
+  behavior stabilizes ([freshware](freshware.md)), and enable read-only telemetry
+  ([observability](observability.md)). `development`, `alpha`, and `beta` may share
+  one non-production database and single-step deploys.
+- **`production`**: Isolate the production database completely from `dev`/previews,
+  require per-PR preview verification (`preview/e2e`), read-only oracle gates,
+  1-step rollback, and a named operational recovery owner ([release](release.md)).
 
 `lint`, `test`, and `deploy` fail until they run real checks or a documented release
 path. Report missing application tests as a gap. Do not add unconditional-success

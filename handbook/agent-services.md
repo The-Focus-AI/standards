@@ -67,15 +67,22 @@ requirement on every vendor.
 
 ## Use one definition through the adapters
 
+For TypeScript agent services, standardize on
+[`umwelten`](https://github.com/The-Focus-AI/umwelten) (`@umwelten/habitat`,
+`@umwelten/protocols`, `@umwelten/substrate`, `@umwelten/evaluation`,
+`@umwelten/sessions`) so one habitat or service definition drives CLI, A2A 1.0,
+OAuth 2.1 MCP (`mcp-serve`), and interactive `ui://` MCP Apps without duplicating
+tool schemas or prompt glue:
+
 | Concern | Focus default | Verification |
 | --- | --- | --- |
-| Tool shape | A name, description, input schema, and execution handler in one `ToolSpec` | Validate public inputs at the boundary. |
-| Tool catalog | Derive model and MCP tool exposure from that definition | No divergent second schema or handler. |
+| Tool shape | A name, description, input schema, and execution handler in one `ToolSpec` / habitat tool | Validate public inputs at the boundary. |
+| Tool & filesystem roots | Derive model and MCP exposure from one definition; separate `Owned R/W` workspace roots from `Mounted R/O` spec/oracle roots ([freshware](freshware.md)) | Coding/runtime agents cannot overwrite `Tier 0` specs or Golden Pins. |
 | Refusal | Structured result with a stable reason, not an ambiguous successful string | Tests distinguish denial from empty data and execution failure. |
-| Citation | Structured provenance tied to the returned result | Source identifiers survive every adapter. |
-| System prompt | One canonical prompt; generate or compare any runtime mirror | A changed prompt cannot leave the runtime on stale instructions. |
-| Persistence | Postgres task/session state with verified-owner scoping | Restart, missing configuration, failed writes, and cross-owner reads are tested. |
-| Model entry point | One `runAgent` used by conversational adapters | An MCP rendering action does not implicitly invoke the model. |
+| Citation & telemetry | Structured provenance on outputs plus correlated `request_id`/`trace_id` ([observability](observability.md)) | Source identifiers and trace correlation survive every adapter. |
+| System prompt | One canonical prompt (`IDENTITY.md` / `SOUL.md` or source constant); generate or compare any runtime mirror | A changed prompt cannot leave the runtime on stale instructions. |
+| Persistence | `pi-durable` (`habitat.sqlite` for single-node/alpha habitats) or Postgres task/session state with verified-owner scoping | Restart, missing configuration, failed writes, and cross-owner reads are tested. |
+| Model entry point & gates | One `runAgent` / `DurableHabitat` for conversations; `@umwelten/evaluation` calibrated `Jev` gates for narrow runtime classifications | An MCP rendering action does not implicitly invoke the model; abstain bands bail out cleanly. |
 
 The client's onboarding packet
 defines its own refusal/citation Parts and extensions. Use those types when

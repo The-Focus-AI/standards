@@ -356,10 +356,12 @@ const home = `<div class="reading">
             ${hasRelease ? `<a href="handbook/release.html#name-who-can-release">handbook/release.md →</a>` : ""}
           </div>
           <dl class="gov-list">
-            <div><dt><code>unassessed</code></dt><dd>Default when omitted in <code>AGENTS.md</code>; never implicit <code>alpha</code>.</dd></div>
-            <div><dt><code>alpha</code></dt><dd>Lint, tests, smoke check; owner may delegate bounded releases.</dd></div>
-            <div><dt><code>client-testing</code></dt><dd>Alpha + client scenarios; named owner accepts visible changes.</dd></div>
-            <div><dt><code>production</code></dt><dd>Regression, auth/isolation/migration, smoke + recovery owner.</dd></div>
+            <div><dt><code>unassessed</code></dt><dd>Default when omitted in <code>AGENTS.md</code>; never implicit <code>prototype</code> or <code>alpha</code>.</dd></div>
+            <div><dt><code>prototype</code></dt><dd>Minimal spike (<code>.env.local</code>, SQLite/dev DB, smoke check); flagged or disposable.</dd></div>
+            <div><dt><code>development</code></dt><dd>Shared non-prod DB, cloud secrets, and blocking PR lint/tests.</dd></div>
+            <div><dt><code>alpha</code></dt><dd>Shared non-prod DB + <code>docs/INDEX.md</code> &amp; <code>Tier 0</code> rules; bounded internal releases.</dd></div>
+            <div><dt><code>beta</code></dt><dd>Shared non-prod DB permitted + Golden Pins, AI evals, and named owner acceptance.</dd></div>
+            <div><dt><code>production</code></dt><dd>Strict prod DB isolation, read-only oracles, live <code>preview/e2e</code> + 1-step rollback.</dd></div>
           </dl>
         </div>
       </div>
