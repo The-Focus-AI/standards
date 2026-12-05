@@ -8,6 +8,15 @@ Subscribe via [the RSS feed](https://standards.thefocus.ai/feed.xml) to consume 
 entries in Focus.AI Labs or any feed reader. Formatting, typo, and lint-only commits
 are omitted.
 
+## 2026-12-05 — Advance spec-distill and spec-verify to 4384f71
+
+Advanced `spec-distill` and `spec-verify` in [skills-lock.json](skills-lock.json) from
+`5aa3a69` to `4384f7123e181ec9cf3ef63d2831dd603ec6a6d6` (`The-Focus-AI/session-spec-verify`
+`main`), picking up the cold-rebuild coverage rule requiring every observable code behavior
+to appear as a pack rule rather than only in `decisions.jsonl` or `oracles/`.
+
+- [Install and maintain skills](handbook/skills.md)
+
 ## 2026-12-04 — Add modern-web-guidance to default skills
 
 Added `modern-web-guidance` from
