@@ -4,40 +4,46 @@ summary: Keep credentials project-scoped, out of transcripts, and separate from 
 status: Draft
 ---
 
-Use one dedicated project vault (`<Client> - <Project>` or `<Client>`) in
-TheFocus.AI's company 1Password Business account (`thefocusai.1password.com`)
-and a service account scoped to that vault. Never store project secrets,
-service accounts, or bootstrap tokens in a personal 1Password account
-(`my.1password.com`) or in built-in `Private`, `Personal`, `Employee`,
-`Shared`, or `default` vaults.
+Every project enforces the same **secret principles** regardless of size or cloud:
+credentials stay scoped to one project/client boundary, never appear in Git, logs,
+model context, or session traces, separate runtime access from admin authority, and
+keep non-production writes off production data.
 
-The vault supplies development environments and previews; production values are
-set where the deployment runs. `fnox.toml` declares references, not values. A
-fnox profile selects values; it is not an access boundary or a deployment destination.
+Choose the secret store embodiment that matches the project's
+[maturity](release.md#name-who-can-release) and cloud boundary:
 
-The vault, its service account, and the saved token belong to the company
-account (`thefocusai.1password.com`). [Give and remove access](access.md) owns
-who can reach them and what to rotate when that changes.
+| Embodiment | When to use | Authoritative store & delivery |
+| --- | --- | --- |
+| `prototype` spike | Throwaway spike or early local/cloud exploration without client production data | Cloud workspace secret settings or gitignored `.env.local` paired with tracked placeholder `.env.example`. |
+| Google Cloud native (`development`–`production`) | GCP is the project's operational boundary (Cloud Run, Cloud SQL, Vertex) | **GCP Secret Manager** in the client/project's GCP project via IAM / Workload Identity and pinned numeric versions ([Deploy on GCP](../recipes/gcp.md#secrets-on-cloud-run)). 1Password is optional unless cross-cloud operator sharing needs it. |
+| Company 1Password + `fnox` (`development`–`production`) | Vercel, multi-cloud SaaS, or shared developer/CI secret delivery | Dedicated project vault (`<Client> - <Project>` or `<Client>`) in `thefocusai.1password.com` + `fnox.toml` references ([fnox recipe](../recipes/fnox.md)); production values set directly in the deployment platform. |
+
+Whenever 1Password is used, store project vaults, service accounts, and saved
+bootstrap tokens **exclusively** in TheFocus.AI's company 1Password Business account
+(`thefocusai.1password.com`)—never in a personal 1Password account
+(`my.1password.com`) or in built-in `Private`, `Personal`, `Employee`, `Shared`, or
+`default` vaults. `fnox.toml` declares references, not values; a `fnox` profile
+selects values and is not an access boundary. [Give and remove access](access.md)
+owns who can reach project stores and what to rotate when membership changes.
 
 ## Bootstrap without taking a person's identity
 
-A person retrieves the project token through their individual seat in the
-company 1Password account (`thefocusai.1password.com`, never a personal
-`my.1password.com` account) and supplies `OP_SERVICE_ACCOUNT_TOKEN` through the
-project's cloud secret settings. Do not request their password, Secret Key, or
-login cache. Never save an injected token into a reusable image or snapshot.
+Do not request a person's password, 1Password Secret Key, or personal login cache,
+and never bake an injected credential into a reusable VM image or snapshot:
 
-Record the token item's location, recovery owner, scope, and receiving environments.
-Recovery uses an authorized member's seat in `thefocusai.1password.com`. Save
-the token in the project vault it unlocks, so one grant gives a developer both.
-
-On a person's own machine, `mise run setup` fetches the token from
-`thefocusai.1password.com` (`--account thefocusai.1password.com`) and writes it
-to `.fnox/env`, a mode-600 ignored file. It refuses personal `my.1password.*`
-accounts and built-in `Private`, `Personal`, `Employee`, `Shared`, or `default`
-vaults, and is not a prerequisite for cloud injection. Setup checks that the
-token actually reads the vault, not merely that one is present, and replaces
-one that does not.
+- **On Google Cloud native projects**: Authenticate developer workspaces through an
+  isolated named `gcloud` configuration (`mise run auth` with project-local ADC) and
+  authenticate CI and Cloud Run through **Workload Identity Federation** and
+  dedicated runtime service accounts granted `roles/secretmanager.secretAccessor`
+  only on that service's secrets ([Deploy on GCP](../recipes/gcp.md#secrets-on-cloud-run)).
+- **With company 1Password + `fnox`**: A person retrieves the project-scoped
+  service-account token through their seat in `thefocusai.1password.com` (never
+  `my.1password.com`) and supplies `OP_SERVICE_ACCOUNT_TOKEN` via project cloud
+  secret settings. Record the token item's location, recovery owner, scope, and
+  receiving environments, and save the token in the project vault it unlocks. On a
+  person's machine, `mise run setup` fetches the token from
+  `thefocusai.1password.com` into mode-600 ignored `.fnox/env`, refuses
+  `my.1password.*` and built-in vaults, and verifies vault read access.
 
 ## Check before writing a credential file
 

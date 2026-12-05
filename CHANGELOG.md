@@ -8,12 +8,34 @@ Subscribe via [the RSS feed](https://standards.thefocus.ai/feed.xml) to consume 
 entries in Focus.AI Labs or any feed reader. Formatting, typo, and lint-only commits
 are omitted.
 
+## 2026-12-05 — Add Freshware, observability, graduated maturity, and cloud embodiments
+
+Added [Structure software as freshware](handbook/freshware.md) and
+[Observe and route production signals](handbook/observability.md), separating invariant
+engineering principles from stack embodiments (Vercel + Neon + Clerk, Google Cloud
+native with Cloud Run + Cloud SQL + GCP Secret Manager, and `umwelten` TypeScript
+habitats/services). Replaced `alpha / client-testing / production` with a five-stage
+maturity ladder (`prototype`, `development`, `alpha`, `beta`, `production`) so quick
+spikes carry minimal ceremony, `development` through `beta` can share one non-production
+database, and `production` enforces strict database isolation, read-only oracle gates,
+live preview verification, and one-step rollback. Updated `setup-project`, secret
+guidance, and the GCP recipe with native Secret Manager (`Pattern C`), Cloud Run
+`--no-traffic --tag pr-<N>` previews, and four-class stressor triage into Slack threads.
+
+- [Structure software as freshware](handbook/freshware.md)
+- [Observe and route production signals](handbook/observability.md)
+- [Start or update a project](handbook/project-setup.md)
+- [Develop in the cloud](handbook/development.md)
+- [Handle secrets](handbook/secrets.md)
+- [Verify and release](handbook/release.md)
+- [Deploy on GCP](recipes/gcp.md)
+
 ## 2026-12-05 — Advance spec-distill and spec-verify to 4384f71
 
 Advanced `spec-distill` and `spec-verify` in [skills-lock.json](skills-lock.json) from
-`5aa3a69` to `4384f7123e181ec9cf3ef63d2831dd603ec6a6d6` (`The-Focus-AI/session-spec-verify`
-`main`), picking up the cold-rebuild coverage rule requiring every observable code behavior
-to appear as a pack rule rather than only in `decisions.jsonl` or `oracles/`.
+`5aa3a69` to `4384f71` (`The-Focus-AI/session-spec-verify` `main`), picking up the
+cold-rebuild coverage rule requiring every observable code behavior to appear as a pack
+rule rather than only in `decisions.jsonl` or `oracles/`.
 
 - [Install and maintain skills](handbook/skills.md)
 
@@ -21,8 +43,8 @@ to appear as a pack rule rather than only in `decisions.jsonl` or `oracles/`.
 
 Added `modern-web-guidance` from
 [GoogleChrome/modern-web-guidance](https://github.com/GoogleChrome/modern-web-guidance)
-(pinned at `9eb7c2884b645e85d6da1731fcaa96f5146f01a6`, v1.0.3) to the default project
-skill set in [skills-lock.json](skills-lock.json) and `.agents/skills/`, so
+(pinned at `9eb7c28`, v1.0.3) to the default project skill set in
+[skills-lock.json](skills-lock.json) and `.agents/skills/`, so
 `install_skill({ skill: "defaults" })` installs it alongside the existing defaults.
 
 - [Install and maintain skills](handbook/skills.md)

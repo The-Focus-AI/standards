@@ -21,40 +21,55 @@ workflow does not configure branch protection or prove that CI ran.
 
 ## Verify what will run
 
-For web changes, publish a PR preview URL as a status/check on the exact head
-commit. Run smoke or end-to-end checks against that preview before review.
-When the platform cannot provide one, document the limitation and exercise the
-candidate's production build/start path in the cloud workspace. State the
-deployment behavior that remains unverified.
+Apply uniform backpressure to every PR against a `beta` or `production` branch—whether
+authored interactively by a person, an agent, or a self-updating
+[freshware](freshware.md) workflow:
 
-Inspect representative UI states and widths. Include screenshots for appearance
-and a recording for interaction. For data/model behavior, record dataset,
-metric, committed baseline, measured score, and commit; fail on regression.
-Confidence thresholds for accepting output without review need benchmark
-evidence and a person's approval, not an arbitrary constant.
+1. **Deterministic & structural checks**: `mise run lint`, `mise run test`,
+   `spec-verify` against **read-only** `docs/` and `docs/oracles/` Golden Pins, and
+   structural complexity/duplication checks.
+2. **Isolated preview QA**: For web and HTTP services, publish a PR preview URL as a
+   status/check on the exact head commit (such as Vercel Previews or Cloud Run
+   `--no-traffic --tag pr-<N>` revisions) and run smoke or end-to-end checks against it
+   before consuming human review. When a platform cannot provide per-PR previews,
+   document the limitation and exercise the candidate's production build/start path in
+   the cloud workspace.
 
-Keep previews [production-like without production writes](secrets.md#match-production-behavior-in-previews).
-No separate staging environment is required.
+Inspect representative UI states and widths; include screenshots for appearance and a
+recording for interaction. For model or classification behavior, run `@umwelten/evaluation`
+`EvalSuite` tasks (`VerifyTask`, `JudgeTask`, or calibrated `Jev` gates), record dataset,
+metric, committed baseline, measured score, and commit, and fail on regression.
+Confidence thresholds for accepting output without review need benchmark evidence and a
+person's approval, not an arbitrary constant.
+
+Once `production` exists, keep previews [production-like without production writes](secrets.md#match-production-behavior-in-previews).
+Through `beta`, non-production environments may share one development/beta database so
+teams do not pay multi-stage cutover overhead prematurely. No separate staging
+environment is required at any stage.
 
 ## Name who can release
 
 The project owner records maturity, approval date, and rationale in `AGENTS.md`.
-Missing maturity is unassessed, not an implicit `alpha`.
+Missing maturity is `unassessed`, not an implicit `prototype` or `alpha`. Ceremony,
+database isolation, and secret infrastructure scale up as a project advances:
 
-| Maturity | Verification | Approval |
-| --- | --- | --- |
-| `alpha` | Lint, tests, changed-workflow smoke test, known gaps | Owner may explicitly delegate bounded, reversible releases. |
-| `client-testing` | Alpha checks plus client scenarios and representative data | Named owner accepts client-visible changes; record agreed client acceptance. |
-| `production` | Regression, relevant auth/isolation/migration checks, candidate smoke test, recovery path | Recorded release approval and operational recovery owner. |
+| Maturity | Database & secret boundary | Verification required | Release & autonomy gate |
+| --- | --- | --- | --- |
+| `prototype` | Local SQLite (`habitat.sqlite`) or throwaway dev DB; workspace env or gitignored `.env.local` + `.env.example` | `mise.toml` + runnable smoke check; isolated from live client data | Rapid iteration; disposable spike or behind a feature flag. |
+| `development` | Shared non-prod DB; cloud dev secrets or project secret store | `.github/workflows/ci.yml` running `mise run lint` and `mise run test` | Team/agent branches; PR review before merging shared trunks. |
+| `alpha` | Same shared non-prod DB; native cloud secret store (e.g. GCP Secret Manager) or company 1Password + `fnox` | Blocking CI + `docs/INDEX.md` & initial `Tier 0` invariants + changed-workflow smoke test + `docs/testing.md` | Owner may explicitly delegate bounded, reversible internal releases. |
+| `beta` | Shared non-prod/beta DB permitted; per-client sign-in/OAuth isolation; read-only agent telemetry | `alpha` checks + client scenario Golden Pins (`docs/oracles/`), `@umwelten/evaluation` on AI paths, feedback → Slack triage | Named owner accepts client-visible changes; record agreed pilot acceptance. |
+| `production` | **Strict prod DB isolation** (dev/previews never touch prod DB; per-PR DB branch/clone); prod secrets locked in platform | Regression, auth/isolation/migration checks, read-only oracle gate, live `preview/e2e`, 1-step rollback & recovery path | Recorded release approval and named recovery owner; bounded `Tier 2` self-healing only where owner explicitly enables auto-rollback. |
 
-Maturity never waives security or grants merge/deploy authority. An agent can
-collect evidence, but cannot supply the person's required approval. The
-[review gate](work.md#keep-approval-independent) remains separate.
+Maturity never waives secret preflight rules or grants unapproved production access. An
+agent can collect verification evidence, but cannot supply a person's required approval
+or mutate `Tier 0` invariants ([freshware](freshware.md#enforce-three-tier-mutation-hygiene)).
+The [review gate](work.md#keep-approval-independent) remains separate.
 
 ## Deploy the approved candidate
 
-Build and deploy through the recorded CI path. Name the platform project,
-environment, region/team where relevant, runtime identity, and artifact revision.
+Build and deploy through the recorded CI path once past `prototype`. Name the platform
+project, environment, region/team where relevant, runtime identity, and artifact revision.
 Do not rely on an ambient CLI target. Serialize releases to a destination;
 do not cancel a half-finished deployment to start another.
 
@@ -102,9 +117,11 @@ Platform procedures: [Vercel](../recipes/vercel.md), [GCP](../recipes/gcp.md),
 Default-branch blocking failures, failed deployments, and scheduled-check failures
 need an issue or a link to an existing issue. Deduplicate with a stable
 `<!-- fp:scope:target:rule -->` marker, not a run timestamp. Record first/latest
-occurrence, classification, and run/log links.
+occurrence, classification, and run/log links. For runtime telemetry, customer
+feedback intake, and four-class stressor hysteresis, see
+[Observe and route production signals](observability.md).
 
 Notify the project's named Slack channel with the issue link. Repeat failures
-belong in its existing thread; route human replies and recovery evidence back
-to the issue. A raw automated failure stays backlog until actionable under
-[the work workflow](work.md). Recovery alone is not permission to close it.
+belong in its existing thread; route human replies, preview URLs, and recovery
+evidence back to the issue. A raw automated failure stays backlog until actionable
+under [the work workflow](work.md). Recovery alone is not permission to close it.

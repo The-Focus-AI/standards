@@ -7,6 +7,7 @@ Make concrete, verified changes when asked; do not invent policy from memory.
 ## Find the owner of a topic
 
 - Setup, tooling, and cloud work: `handbook/project-setup.md`, `development.md`.
+- Freshware architecture, tiers, and phases: `handbook/freshware.md`.
 - Existing-project audit: `handbook/update-project.md`.
 - Issues, claims, and review: `handbook/work.md`.
 - Secrets and credential delivery: `handbook/secrets.md`; platform commands in `recipes/`.
@@ -14,6 +15,7 @@ Make concrete, verified changes when asked; do not invent policy from memory.
 - Client sign-in: `handbook/sign-in.md`. Machine and delegated access: `service-access.md`.
 - Agent contracts: `handbook/agent-services.md`, `conversations.md`, `mcp-apps.md`.
 - Verification, approval, release, and recovery: `handbook/release.md`.
+- Telemetry, feedback intake, and stressor triage: `handbook/observability.md`.
 - Skills and source selection: `handbook/skills.md`.
 - Document structure, status, and changelog: `handbook/maintaining.md`, `CHANGELOG.md`.
 
@@ -29,7 +31,9 @@ Do not rebuild the old hierarchy or maintain a second skill inventory.
 - Preserve per-client Clerk/OAuth isolation, production-like preview behavior,
   protected production data, and the distinction between machine and human authority.
 - Develop and verify in a reproducible cloud workspace. Record genuine local exceptions.
-- Store project vaults, service accounts, and saved bootstrap tokens in TheFocus.AI's
+- Match secret delivery to the project's maturity and cloud boundary (such as native
+  GCP Secret Manager on Google Cloud projects); whenever 1Password is used, store
+  project vaults, service accounts, and saved bootstrap tokens in TheFocus.AI's
   company 1Password account (`thefocusai.1password.com`), never in a personal
   `my.1password.com` account or a `Private`/`Personal`/`Employee`/`Shared`/`default`
   vault. A person retrieves the project-scoped bootstrap token through their seat in

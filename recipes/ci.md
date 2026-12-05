@@ -57,19 +57,23 @@ channel and bot-token secret names in `fnox.toml`, deduplicated issues by
 fingerprint, threaded notifications, and recovery comments before claiming it works.
 ```
 
-Use the owner-approved maturity recorded in `AGENTS.md` to select the release
-profile in `handbook/release.md`; keep the actual checks and approval record in
-`docs/testing.md`. The handbook owns the profiles, not this walkthrough. Missing
-maturity is an assessment gap, not an implicit `alpha` or permission to release.
+Use the owner-approved maturity (`prototype`, `development`, `alpha`, `beta`, or
+`production`) recorded in `AGENTS.md` to select the release profile in
+`handbook/release.md`; keep the actual checks and approval record in `docs/testing.md`.
+The handbook owns the profiles, not this walkthrough. Missing maturity is an
+assessment gap, not an implicit `prototype` or `alpha` or permission to release.
 
-No separate staging environment is required. Verify the release candidate in
-preview, or document the cloud build/start alternative for a platform without
-previews ([release guidance](../handbook/release.md)), then record the release approval. Preview
-behavior follows production by default (`handbook/secrets.md`).
+No separate staging environment is required. Through `beta`, non-production
+environments may share one development/beta database; at `production`, keep preview
+writes off production (`handbook/secrets.md`) and verify the candidate in an isolated
+preview—or document the cloud build/start alternative for a platform without previews
+([release guidance](../handbook/release.md))—before recording release approval.
 
-Failure reporting starts issues in backlog with `automated` and, where relevant,
-`bug`. A person or agent may add `ready` after assessing specification completeness
-under `handbook/work.md`; a raw failure event does not establish readiness.
+Failure reporting and customer signal intake start issues in backlog with `automated`
+and, where relevant, `bug`. A person or triage workflow applies four-class stressor
+hysteresis ([Observe and route production signals](../handbook/observability.md)) and
+checks specification completeness under `handbook/work.md` before marking an issue
+`ready`; a raw failure event alone does not establish readiness.
 
 An agent auditing a repository checks `docs/testing.md` with:
 
@@ -81,8 +85,10 @@ done
 
 ## CI on pull requests (`handbook/release.md`)
 
-`.github/workflows/ci.yml` runs `mise run lint` and `mise run test` against a
-disposable service container so CI never depends on laptop state:
+`.github/workflows/ci.yml` runs `mise run lint` and `mise run test` (plus
+`spec-verify` against read-only `docs/` once tiered specs are initialized; see
+[Structure software as freshware](../handbook/freshware.md)) against a disposable
+service container so CI never depends on laptop state:
 
 ```yaml
 name: ci
@@ -121,10 +127,11 @@ Mark `check` as required in branch protection; keep advisory jobs non-required
 
 ## Preview status and end-to-end verification (`handbook/release.md`)
 
-`.github/workflows/preview.yml` triggers on `deployment_status`, runs Playwright
-against the preview URL, and publishes the result as `context=preview/e2e` on
-the head commit SHA. This is an adaptation example, not a verified drop-in
-workflow: declare Playwright in the project lock and configure the protected
+`.github/workflows/preview.yml` triggers on `deployment_status` (or after a Cloud Run
+`--no-traffic --tag pr-<N>` preview deploy in [Deploy on GCP](gcp.md#observability-previews-and-rollback)),
+runs Playwright against the preview URL, and publishes `context=preview/e2e` on the
+head commit SHA. This is an adaptation example, not a verified drop-in workflow:
+declare Playwright in the project lock and configure the protected
 `preview-verification` environment before enabling it. Its approval gate must
 review the candidate code before it receives a bypass secret or write token;
 the environment name alone creates no protection. Restrict preview destinations
@@ -175,10 +182,12 @@ gh api "repos/:owner/:repo/commits/$SHA/status" \
 
 ## Failure → Issue → Slack → Route-back (`handbook/release.md`)
 
-This is an implementation outline, **not installed automation**. The former
-shell snippets used search's first hit as identity and accepted Slack HTTP 200
-as success; neither establishes correct delivery. Keep one tested integration
-in the consuming repository rather than copying partial scripts from this guide.
+This is an implementation outline, **not installed automation**. See
+[Observe and route production signals](../handbook/observability.md) for how customer
+feedback, telemetry alerts, and stressor hysteresis feed this same 1:1 Issue ↔ Slack
+thread ↔ Preview loop. The former shell snippets used search's first hit as identity
+and accepted Slack HTTP 200 as success; neither establishes correct delivery. Keep one
+tested integration in the consuming repository rather than copying partial scripts.
 
 ### Open or update a deduplicated issue (`handbook/release.md`)
 
