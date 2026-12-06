@@ -123,13 +123,15 @@ export function loadChangelog() {
     const title = m ? m[2].trim() : firstLine.trim();
     const id = slugify(`${date}-${title}`);
     const content = rest.join("\n").trim();
-    const firstPara =
+    const rawPara =
       content
         .split(/\n\n+/)[0]
         ?.replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+        .replace(/\*\*([^*]+)\*\*/g, "$1")
         .replace(/`([^`]+)`/g, "$1")
         .replace(/\s+/g, " ")
         .trim() || "";
+    const firstPara = rawPara.length > 165 ? `${rawPara.slice(0, 162).replace(/\s+\S*$/, "")}…` : rawPara;
     const pubDate = date ? new Date(`${date}T00:00:00Z`).toUTCString() : "";
     return { date, title, id, content, summary: firstPara, pubDate };
   });
@@ -235,3 +237,37 @@ export function loadSkillsCatalog() {
     return a.name.localeCompare(b.name);
   });
 }
+
+let cachedSearchIndex = null;
+
+export function loadSearchIndex() {
+  if (cachedSearchIndex) return cachedSearchIndex;
+  const master = loadMasterHandbook();
+  const docs = loadReferenceDocs();
+  const stripMd = (s) =>
+    String(s)
+      .replace(/```[\s\S]*?```/g, " ")
+      .replace(/[#>*`|[\]()_-]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim()
+      .toLowerCase();
+
+  cachedSearchIndex = [
+    {
+      title: "TheFocus.AI engineering handbook",
+      path: "/",
+      meta: "handbook.md",
+      summary: "Principles, closed-loop feedback, five-stage maturity, stack embodiments, and agent setup.",
+      text: `engineering handbook overview mcp prompt freshware umwelten maturity ${stripMd(master.raw)}`,
+    },
+    ...docs.map((d) => ({
+      title: d.title,
+      path: d.url,
+      meta: d.path,
+      summary: d.summary,
+      text: `${d.title.toLowerCase()} ${d.path.toLowerCase()} ${d.summary.toLowerCase()} ${stripMd(d.body)}`,
+    })),
+  ];
+  return cachedSearchIndex;
+}
+

@@ -49,13 +49,15 @@ their owning topic.
   page's `H2` sub-ticks on the rail, frame that active document span with the
   petrol bracket, and move the vermilion bead 1:1 across the current page's own
   sections as the reader scrolls.
-- Render the copyable update prompt with the same card and copy button on both the
-  homepage and the update-project page; keep its text in the update-project source
-  page, not a second string in the renderer.
-- Make inline repository document references (`handbook/*.md`, `recipes/*.md`,
-  `evidence/*.md`, and `CHANGELOG.md`) directly clickable alongside Markdown links.
-- Group skills by source, with selection and source filters. Show canonical
-  paths and revisions so pstack is findable without knowing its repository name.
+- Render the MCP connection command and copyable agent prompt in the linen card on
+  the homepage; keep the prompt text in `handbook.md`, not a second string in the
+  renderer.
+- Make inline repository document references (`handbook.md`, `handbook/*.md`,
+  `recipes/*.md`, `evidence/*.md`, and `CHANGELOG.md`) directly clickable alongside
+  Markdown links.
+- Highlight the minimum recommended skill set and group skills by upstream source,
+  with selection and source filters, canonical paths, and upstream commit links so
+  pstack and vendored skills are findable without knowing internal directory names.
 - Collapse the reading ruler cleanly on narrow screens. Keep wide tables and code
   scrollable inside the reading column rather than widening the page.
 - Use native links, buttons, labels, details, and keyboard focus (`⌘K` or `/` for
@@ -73,7 +75,7 @@ blocks, notices, prompt cards, caliper readouts, and table headers. Use `ink` fo
 prose and headings, `muted` for secondary metadata and marginalia, petrol `action`
 (with `action-soft` hover/active tints and `action-text` on filled controls) for
 links, the active reading-ruler span, and primary buttons, and vermilion `attention`
-(with `attention-soft` wash) for proposal/status pills, inline code tokens, and the
+(with `attention-soft` wash) for inline code tokens, active marginalia, and the
 scroll-spy ruler bead. Use `highlight` sparingly for key thesis callouts on the
 overview. Pair every status with words. Use hairline `line` and `line-strong` for
 separation rather than heavy shadows, and keep `focus-ring` visible on keyboard focus.
@@ -89,14 +91,14 @@ tracking.
 Self-host the unmodified Latin WOFF2 files from
 [`@fontsource/source-serif-4` 5.3.1](https://registry.npmjs.org/@fontsource/source-serif-4/5.3.1)
 and [`@fontsource/courier-prime` 5.3.0](https://registry.npmjs.org/@fontsource/courier-prime/5.3.0),
-together with their combined SIL Open Font License (`OFL.txt`). The build copies the
-fonts and license from `scripts/assets/fonts/` without a network request or package
-installation. Use `font-display: swap` and the declared fallback stacks if a font
-cannot load or lacks a glyph. Do not load fonts from a third-party service.
+together with their combined SIL Open Font License (`OFL.txt`). Astro copies the
+fonts and license from `site/public/fonts/` without a network request or external font
+CDN. Use `font-display: swap` and the declared fallback stacks if a font cannot load
+or lacks a glyph. Do not load fonts from a third-party service.
 
 ## Measured contrast
 
-Validated by `mise run design:validate` against these exact tokens.
+Contrast ratios against these exact tokens:
 
 | Pair | On sheet | On page |
 | --- | --- | --- |

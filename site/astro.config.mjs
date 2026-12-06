@@ -28,20 +28,36 @@ export function rehypeStandards(sourcePath = "handbook.md") {
     return href;
   };
 
-  const walk = (node) => {
+  const inlineDocHref = (token) => {
+    const [rawPath, hash = ""] = String(token).trim().split("#");
+    const suffix = hash ? `#${hash}` : "";
+    if (rawPath === "handbook.md") return `/${suffix}`;
+    if (rawPath === "CHANGELOG.md") return `/changelog.html${suffix}`;
+    if (/^(recipes|handbook|evidence)\/[a-z0-9-]+\.md$/.test(rawPath)) {
+      return `/${rawPath.replace(/\.md$/, ".html")}${suffix}`;
+    }
+    return null;
+  };
+
+  const walk = (node, insideLinkOrPre = false) => {
     if (!node || typeof node !== "object") return;
     if (node.type === "element" && node.tagName === "a" && node.properties?.href) {
       node.properties.href = mapHref(String(node.properties.href));
+      if (node.children?.length === 1 && node.children[0]?.type === "element" && node.children[0].tagName === "code") {
+        node.properties.className = [...(node.properties.className || []), "code-link"];
+      }
     }
+    const childContext =
+      insideLinkOrPre || (node.type === "element" && (node.tagName === "a" || node.tagName === "pre"));
     if (Array.isArray(node.children)) {
       node.children = node.children.map((child) => {
-        walk(child);
+        walk(child, childContext);
         if (child?.type === "element" && child.tagName === "table") {
           return {
             type: "element",
             tagName: "div",
             properties: {
-              className: ["table-wrapper"],
+              className: ["table-scroll"],
               tabIndex: 0,
               role: "region",
               "aria-label": "Reference table",
@@ -49,12 +65,29 @@ export function rehypeStandards(sourcePath = "handbook.md") {
             children: [child],
           };
         }
+        if (
+          !childContext &&
+          child?.type === "element" &&
+          child.tagName === "code" &&
+          child.children?.length === 1 &&
+          child.children[0]?.type === "text"
+        ) {
+          const linked = inlineDocHref(child.children[0].value);
+          if (linked) {
+            return {
+              type: "element",
+              tagName: "a",
+              properties: { className: ["code-link"], href: linked },
+              children: [child],
+            };
+          }
+        }
         return child;
       });
     }
   };
 
-  return () => (tree) => walk(tree);
+  return () => (tree) => walk(tree, false);
 }
 
 function copyRawCorpusAssets() {

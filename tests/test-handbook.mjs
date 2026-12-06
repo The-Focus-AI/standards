@@ -103,6 +103,9 @@ test("Astro build emits clean master index, MCP and prompt quickstart, reference
   assert.match(indexHtml, /Core principles/);
   assert.match(indexHtml, /Closed-loop feedback: forward pressure and backpressure/);
   assert.match(indexHtml, /Right-sized ceremony: project maturity/);
+  assert.match(indexHtml, /id="ruler-bead"/);
+  assert.match(indexHtml, /id="ink-lattice"/);
+  assert.match(indexHtml, /class="code-link"/);
   assert.ok(!/Proposed guidance\. Not ratified/.test(indexHtml), "no ratification disclaimer banner");
   assert.ok(!/IN FORCE/.test(indexHtml), "no In force governance telemetry");
 
@@ -132,6 +135,7 @@ test("Astro build emits clean master index, MCP and prompt quickstart, reference
 
   // Self-hosted WOFF2 fonts + license
   assert.ok(existsSync(join(OUT, "fonts/source-serif-4-latin-400-normal.woff2")));
+  assert.ok(existsSync(join(OUT, "fonts/courier-prime-latin-400-normal.woff2")));
   assert.ok(existsSync(join(OUT, "fonts/OFL.txt")));
 
   // RSS feed

@@ -13,7 +13,7 @@ const renderedEntries = await Promise.all(
 const headings = renderedEntries.map((e) => ({
   depth: 2,
   slug: e.id,
-  text: `${e.date} · ${e.title}`,
+  text: `${e.date.slice(5)} · ${e.title}`,
 }));
 ---
 
@@ -23,23 +23,39 @@ const headings = renderedEntries.map((e) => ({
   currentPath="/changelog.html"
   headings={headings}
 >
-  <div class="doc-head">
-    <h1>{changelog.title}</h1>
-    <p class="doc-summary">{changelog.summary}</p>
-    <div class="doc-meta-links">
-      <a href="/feed.xml">Subscribe via RSS 2.0</a>
-      <a href="/CHANGELOG.md">Raw CHANGELOG.md</a>
-    </div>
-  </div>
+  <div class="reading">
+    <div class="reading-main">
+      <div class="page-top">
+        <p class="eyebrow">
+          Updates / <span class="status-pill">RSS 2.0</span> · <a href="/feed.xml">feed.xml</a>
+        </p>
+        <h1>{changelog.title}</h1>
+        <p class="lede">{changelog.summary}</p>
+      </div>
 
-  <div class="prose">
-    {renderedEntries.map((entry) => (
-      <section>
-        <h2 id={entry.id}>
-          {entry.date ? `${entry.date}: ${entry.title}` : entry.title}
-        </h2>
-        <div set:html={entry.html} />
-      </section>
-    ))}
+      <div class="prose">
+        {renderedEntries.map((entry) => (
+          <section class="changelog-entry">
+            <p class="eyebrow">{entry.date}</p>
+            <h2 id={entry.id}>{entry.title}</h2>
+            <div set:html={entry.html} />
+          </section>
+        ))}
+      </div>
+    </div>
+
+    <aside class="toc" aria-label="Changelog entries">
+      <h2>Entries ({renderedEntries.length})</h2>
+      {renderedEntries.map((e, i) => (
+        <a
+          href={`#${e.id}`}
+          class={`sidenote${i === 0 ? " is-lit" : ""}`}
+          data-toc-link={i}
+        >
+          <span class="toc-date">{e.date}</span>
+          <strong>{e.title}</strong>
+        </a>
+      ))}
+    </aside>
   </div>
 </BaseLayout>
