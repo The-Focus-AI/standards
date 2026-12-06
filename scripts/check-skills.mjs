@@ -5,8 +5,10 @@
 //   1. SKILL.md exists
 //   2. YAML frontmatter is present and has `name` and `description`
 //   3. `name` is kebab-case and matches the directory name
-//   4. `description` is substantial and within the 1024-char limit the skills CLI enforces
-//   5. every `references/…`, `templates/…`, or `examples/…` path named in SKILL.md exists
+//   4. `description` is within the 1024-char limit the skills CLI enforces, and
+//      substantial for skills authored here (vendored text is kept as imported)
+//   5. every `references/…`, `templates/…`, or `examples/…` path named in SKILL.md exists,
+//      resolving a `../<sibling-skill>/` prefix against skills/
 //
 // And repo-wide:
 //   6. the vendored skills listed in skills/VENDORED.md match the ones the
@@ -21,7 +23,7 @@ import { join } from "node:path";
 const SKILLS_DIR = "skills";
 const MAX_DESCRIPTION = 1024;
 const MIN_DESCRIPTION = 40;
-const REF_RE = /(?:references|templates|examples)\/[A-Za-z0-9._/-]+/g;
+const REF_RE = /(?:\.\.\/[a-z0-9-]+\/)?(?:references|templates|examples)\/[A-Za-z0-9._/-]+/g;
 
 const problems = [];
 const fail = (skill, msg) => problems.push(`${skill}: ${msg}`);
@@ -44,6 +46,14 @@ function parseFrontmatter(text) {
   }
   return data;
 }
+
+// Skills registered under "## Vendored" in VENDORED.md, read again below for the register checks.
+const vendoredNames = new Set(
+  existsSync(join(SKILLS_DIR, "VENDORED.md"))
+    ? [...(readFileSync(join(SKILLS_DIR, "VENDORED.md"), "utf8").split(/^## Vendored\s*$/m)[1]?.split(/^## /m)[0] ?? "")
+        .matchAll(/^\|\s*`([a-z0-9-]+)`\s*\|/gm)].map((m) => m[1])
+    : [],
+);
 
 const skills = readdirSync(SKILLS_DIR)
   .filter((d) => statSync(join(SKILLS_DIR, d)).isDirectory())
@@ -83,7 +93,7 @@ for (const skill of skills) {
     if (fm.description.length > MAX_DESCRIPTION) {
       fail(skill, `description is ${fm.description.length} chars (max ${MAX_DESCRIPTION})`);
     }
-    if (fm.description.length < MIN_DESCRIPTION) {
+    if (fm.description.length < MIN_DESCRIPTION && !vendoredNames.has(skill)) {
       fail(skill, `description is only ${fm.description.length} chars — say what it does and when to trigger`);
     }
   }

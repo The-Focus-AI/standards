@@ -8,6 +8,7 @@ import { join, posix } from "node:path";
 
 const DIRECTORIES = ["handbook/", "recipes/", "evidence/", "templates/", "scripts/", "docs/", ".github/workflows/"];
 const FILES = [
+  "handbook.md",
   "AGENTS.md",
   "README.md",
   "DESIGN.md",

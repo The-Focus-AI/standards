@@ -1,7 +1,6 @@
 ---
 title: "Component lifecycle reference"
-summary: "Checked substrate ownership and hot-reload behavior; proposed wire projection remains separate."
-status: "Evidence"
+summary: "Checked substrate ownership and hot-reload behavior."
 checked: "2026-08-27"
 ---
 

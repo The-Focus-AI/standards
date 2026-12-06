@@ -1,6 +1,8 @@
 node_modules/
 out/
 .vercel/
+.astro/
+site/.astro/
 dist/
 dist-installer/
 .antigravitycli/

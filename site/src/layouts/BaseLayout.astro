@@ -1,0 +1,715 @@
+---
+import "../styles/global.css";
+import { loadReferenceDocs, loadSearchIndex, loadSkillsCatalog } from "../lib/corpus.mjs";
+
+const {
+  title = "TheFocus.AI engineering handbook",
+  description = "Principles, closed-loop feedback, maturity stages, and stack recipes for shipping software at TheFocus.AI.",
+  currentPath = "/",
+  headings = [],
+} = Astro.props;
+
+const referenceDocs = loadReferenceDocs();
+const skillsCount = loadSkillsCatalog().length;
+const searchRecords = loadSearchIndex();
+
+const h2Subticks = headings
+  .filter((h) => h.depth === 2)
+  .map((h) => ({ id: h.slug, label: h.text }));
+
+const rulerGroups = [
+  { num: "01", key: "recipes", label: "Stack recipes", badge: "Recipe" },
+  { num: "02", key: "handbook", label: "Access & contracts", badge: "Ref" },
+  { num: "03", key: "evidence", label: "Implementation evidence", badge: "Evid" },
+];
+
+const isMaster = currentPath === "/";
+const isSkills = currentPath === "/skills.html";
+const isChangelog = currentPath === "/changelog.html";
+const isHandbookSection = !isSkills && !isChangelog;
+
+let caliperLabel = "§ 00 · Master Playbook";
+for (const g of rulerGroups) {
+  const items = referenceDocs.filter((d) => d.group === g.key);
+  const idx = items.findIndex((d) => d.url === currentPath);
+  if (idx !== -1) {
+    caliperLabel = `§ ${g.num}.${idx + 1} · ${items[idx].title}`;
+  }
+}
+if (isSkills) caliperLabel = `§ 04.1 · ${skillsCount} Skills`;
+if (isChangelog) caliperLabel = "§ 04.2 · Changelog";
+
+const searchJson = JSON.stringify(searchRecords).replace(/</g, "\\u003c");
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title === "TheFocus.AI engineering handbook" ? title : `${title} · TheFocus.AI engineering handbook`}</title>
+    <meta name="description" content={description} />
+    <link rel="alternate" type="application/rss+xml" title="TheFocus.AI engineering handbook changelog" href="/feed.xml" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a class="brand" href="/">
+          <span class="brand-mark" aria-hidden="true"></span>TheFocus.AI <span>Engineering handbook</span>
+        </a>
+        <nav aria-label="Site">
+          <button type="button" class="cmd-trigger" id="open-cmd" data-enhancement hidden>
+            <span>Search…</span><kbd>⌘K</kbd>
+          </button>
+          <a href="/" aria-current={isHandbookSection ? "page" : undefined}>Handbook</a>
+          <a href="/skills.html" aria-current={isSkills ? "page" : undefined}>Skills</a>
+          <a href="/changelog.html" aria-current={isChangelog ? "page" : undefined}>Changelog</a>
+          <a class="rss-pill" href="/feed.xml">
+            <span class="rss-dot" aria-hidden="true"></span>RSS
+          </a>
+          <a href="https://github.com/The-Focus-AI/standards">Source ↗</a>
+        </nav>
+      </div>
+    </header>
+
+    <div class="layout">
+      <aside class="sidebar" aria-label="Handbook navigation">
+        <div class="sidebar-rail">
+          <div class="search" data-enhancement hidden>
+            <label class="sr-only" for="search">Find a topic</label>
+            <input
+              id="search"
+              type="search"
+              placeholder={`Filter ${searchRecords.length} docs…`}
+              autocomplete="off"
+              aria-controls="search-results"
+            />
+            <kbd class="search-kbd" aria-hidden="true">/</kbd>
+          </div>
+
+          <div class="ruler-caliper" aria-hidden="true">
+            <span class="ruler-readout" id="ruler-readout">{caliperLabel.toUpperCase()}</span>
+            <span class="ruler-pct" id="ruler-pct">TOP</span>
+          </div>
+
+          <div class="ruler-scroll" id="ruler-scroll">
+            <details class="nav-menu" open>
+              <summary>
+                <span class="summary-label">Browse handbook</span>
+                <span class="summary-current">{caliperLabel}</span>
+              </summary>
+              <nav class="ruler-inner" id="ruler-inner" aria-label="Topics">
+                <div class="ruler-track" aria-hidden="true"></div>
+                <div class="ruler-active-span" id="ruler-span" aria-hidden="true"></div>
+                <div class="ruler-bead" id="ruler-bead" aria-hidden="true"></div>
+
+                <section class="ruler-sec" id="ruler-group-00">
+                  <h2 class="ruler-sec-label">00 · Master playbook</h2>
+                  <div class="ruler-item" data-ruler-active-block={isMaster ? "" : undefined}>
+                    <a
+                      class={`ruler-tick${isMaster ? " is-active" : ""}`}
+                      href="/"
+                      aria-current={isMaster ? "page" : undefined}
+                      data-ruler-active-row={isMaster ? "" : undefined}
+                    >
+                      <span>Engineering handbook</span>
+                      <em class="tick-status">Core</em>
+                    </a>
+                    {isMaster && h2Subticks.length > 0 && (
+                      <div class="ruler-subticks">
+                        {h2Subticks.map((h, i) => (
+                          <a
+                            class={`ruler-subtick${i === 0 ? " is-current" : ""}`}
+                            href={`#${h.id}`}
+                            data-subtick={i}
+                            data-hid={h.id}
+                          >
+                            {h.label}
+                          </a>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </section>
+
+                {rulerGroups.map((g) => {
+                  const items = referenceDocs.filter((d) => d.group === g.key);
+                  return items.length > 0 ? (
+                    <section class="ruler-sec" id={`ruler-group-${g.num}`}>
+                      <h2 class="ruler-sec-label">{g.num} · {g.label}</h2>
+                      {items.map((doc) => {
+                        const active = currentPath === doc.url;
+                        return (
+                          <div class="ruler-item" data-ruler-active-block={active ? "" : undefined}>
+                            <a
+                              class={`ruler-tick${active ? " is-active" : ""}`}
+                              href={doc.url}
+                              aria-current={active ? "page" : undefined}
+                              data-ruler-active-row={active ? "" : undefined}
+                            >
+                              <span>{doc.title}</span>
+                              <em class="tick-status">{g.badge}</em>
+                            </a>
+                            {active && h2Subticks.length > 0 && (
+                              <div class="ruler-subticks">
+                                {h2Subticks.map((h, i) => (
+                                  <a
+                                    class={`ruler-subtick${i === 0 ? " is-current" : ""}`}
+                                    href={`#${h.id}`}
+                                    data-subtick={i}
+                                    data-hid={h.id}
+                                  >
+                                    {h.label}
+                                  </a>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </section>
+                  ) : null;
+                })}
+
+                <section class="ruler-sec" id="ruler-group-04">
+                  <h2 class="ruler-sec-label">04 · Catalog &amp; feed</h2>
+                  <div class="ruler-item" data-ruler-active-block={isSkills ? "" : undefined}>
+                    <a
+                      class={`ruler-tick${isSkills ? " is-active" : ""}`}
+                      href="/skills.html"
+                      aria-current={isSkills ? "page" : undefined}
+                      data-ruler-active-row={isSkills ? "" : undefined}
+                    >
+                      <span>All skills ({skillsCount})</span>
+                      <em class="tick-status">MCP</em>
+                    </a>
+                    {isSkills && h2Subticks.length > 0 && (
+                      <div class="ruler-subticks">
+                        {h2Subticks.map((h, i) => (
+                          <a
+                            class={`ruler-subtick${i === 0 ? " is-current" : ""}`}
+                            href={`#${h.id}`}
+                            data-subtick={i}
+                            data-hid={h.id}
+                          >
+                            {h.label}
+                          </a>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                  <div class="ruler-item" data-ruler-active-block={isChangelog ? "" : undefined}>
+                    <a
+                      class={`ruler-tick${isChangelog ? " is-active" : ""}`}
+                      href="/changelog.html"
+                      aria-current={isChangelog ? "page" : undefined}
+                      data-ruler-active-row={isChangelog ? "" : undefined}
+                    >
+                      <span>Changelog &amp; RSS</span>
+                      <em class="tick-status">Feed</em>
+                    </a>
+                    {isChangelog && h2Subticks.length > 0 && (
+                      <div class="ruler-subticks">
+                        {h2Subticks.map((h, i) => (
+                          <a
+                            class={`ruler-subtick${i === 0 ? " is-current" : ""}`}
+                            href={`#${h.id}`}
+                            data-subtick={i}
+                            data-hid={h.id}
+                          >
+                            {h.label}
+                          </a>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </section>
+              </nav>
+            </details>
+          </div>
+
+          <div class="sidebar-foot">
+            <p class="nav-note">Master playbook</p>
+            <a class="bundle-link" href="/handbook.md" download>handbook.md ↓</a>
+          </div>
+        </div>
+      </aside>
+
+      <main id="main">
+        <section id="search-results" hidden aria-label="Search results">
+          <div class="page-top">
+            <p class="eyebrow">Instant filter</p>
+            <h1>Search results</h1>
+            <p id="search-count" class="lede" role="status"></p>
+          </div>
+          <div id="search-list"></div>
+        </section>
+        <div id="page-content">
+          <slot />
+        </div>
+      </main>
+    </div>
+
+    <footer>
+      <span>TheFocus.AI · Engineering handbook</span>
+      <span>
+        <a href="/skills.html">Skills catalog</a> · <a href="/changelog.html">Changelog</a> · <a href="/feed.xml">RSS feed</a> · <a href="/handbook.md" download>Download handbook.md ↓</a>
+      </span>
+    </footer>
+
+    <div class="cmd-backdrop" id="cmd-modal" hidden>
+      <div class="cmd-dialog" role="dialog" aria-modal="true" aria-label="Search handbook">
+        <div class="cmd-input-row">
+          <span class="cmd-glyph" aria-hidden="true">§</span>
+          <input
+            id="cmd-input"
+            class="cmd-input"
+            type="search"
+            placeholder="Jump to handbook, recipe, contract, or catalog…"
+            autocomplete="off"
+          />
+          <button type="button" class="cmd-esc" id="close-cmd" aria-label="Close search">ESC</button>
+        </div>
+        <div class="cmd-list" id="cmd-list" role="listbox"></div>
+      </div>
+    </div>
+
+    <script type="application/json" id="search-data" set:html={searchJson}></script>
+
+    <script is:inline>
+      for (const el of document.querySelectorAll("[data-enhancement]")) el.hidden = false;
+
+      const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+      const wide = matchMedia("(min-width: 901px)");
+      const navMenu = document.querySelector(".nav-menu");
+
+      /* ======================================================================
+         SPATIALLY GROUNDED READING RULER (1:1 SCROLL-SPY & CALIPER)
+         ====================================================================== */
+      function syncRulerBead() {
+        const inner = document.getElementById("ruler-inner");
+        const bead = document.getElementById("ruler-bead");
+        const span = document.getElementById("ruler-span");
+        const pctEl = document.getElementById("ruler-pct");
+        if (!inner || !bead || !span || (navMenu && !navMenu.open)) return;
+
+        const innerRect = inner.getBoundingClientRect();
+        if (!innerRect.height) return;
+
+        const centerY = (el) => {
+          const r = el.getBoundingClientRect();
+          return r.top - innerRect.top + r.height / 2 - 4;
+        };
+
+        const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+        const scrollPct = Math.min(100, Math.max(0, Math.round((window.scrollY / maxScroll) * 100)));
+        if (pctEl) pctEl.textContent = window.scrollY < 10 ? "TOP" : `${scrollPct}%`;
+
+        const block = inner.querySelector("[data-ruler-active-block]");
+        const pageRow = inner.querySelector("[data-ruler-active-row]");
+        if (!block || !pageRow) return;
+
+        const br = block.getBoundingClientRect();
+        span.style.transform = `translateY(${(br.top - innerRect.top).toFixed(1)}px)`;
+        span.style.height = `${br.height.toFixed(1)}px`;
+
+        const subtickEls = [...block.querySelectorAll("[data-subtick]")];
+        const anchors = [{ docY: 0, tickEl: pageRow, subIdx: -1 }];
+        subtickEls.forEach((stEl, i) => {
+          const hEl = document.getElementById(stEl.dataset.hid);
+          if (hEl && !hEl.closest("[hidden]")) {
+            anchors.push({
+              docY: Math.max(1, window.scrollY + hEl.getBoundingClientRect().top - 140),
+              tickEl: stEl,
+              subIdx: i,
+            });
+          }
+        });
+
+        let k = 0;
+        for (let i = 0; i < anchors.length; i++) {
+          if (window.scrollY >= anchors[i].docY - 4) k = i;
+        }
+        let y = centerY(anchors[k].tickEl);
+        if (k < anchors.length - 1) {
+          const a = anchors[k];
+          const b = anchors[k + 1];
+          const t = Math.min(1, Math.max(0, (window.scrollY - a.docY) / Math.max(1, b.docY - a.docY)));
+          y = centerY(a.tickEl) + (centerY(b.tickEl) - centerY(a.tickEl)) * t;
+        } else if (anchors.length > 1 && window.scrollY > anchors[k].docY) {
+          y = centerY(anchors[anchors.length - 1].tickEl);
+        }
+
+        const activeSub = k === 0 ? 0 : anchors[k].subIdx;
+        subtickEls.forEach((el, i) => el.classList.toggle("is-current", i === activeSub));
+        document.querySelectorAll("[data-toc-link]").forEach((el) => {
+          el.classList.toggle("is-lit", Number(el.dataset.tocLink) === activeSub);
+        });
+
+        bead.style.transform = `translateY(${y.toFixed(1)}px)`;
+      }
+
+      const setNavigation = () => {
+        if (navMenu) navMenu.open = wide.matches;
+        requestAnimationFrame(syncRulerBead);
+      };
+      setNavigation();
+      wide.addEventListener("change", setNavigation);
+      navMenu?.addEventListener("toggle", () => requestAnimationFrame(syncRulerBead));
+      window.addEventListener("scroll", syncRulerBead, { passive: true });
+      window.addEventListener("resize", syncRulerBead, { passive: true });
+      window.__syncRulerBead = syncRulerBead;
+
+      requestAnimationFrame(() => {
+        const rulerScroll = document.getElementById("ruler-scroll");
+        const activeBlock = document.querySelector("[data-ruler-active-block]");
+        if (rulerScroll && activeBlock && wide.matches) {
+          const sr = rulerScroll.getBoundingClientRect();
+          const br = activeBlock.getBoundingClientRect();
+          if (br.bottom > sr.bottom - 16 || br.top < sr.top + 16) {
+            rulerScroll.scrollTop += br.top - sr.top - Math.max(24, (sr.height - br.height) * 0.3);
+          }
+        }
+        syncRulerBead();
+      });
+
+      /* ======================================================================
+         INLINE SIDEBAR SEARCH & ⌘K SPOTLIGHT PALETTE
+         ====================================================================== */
+      const search = document.getElementById("search");
+      const searchDataEl = document.getElementById("search-data");
+      const records = searchDataEl ? JSON.parse(searchDataEl.textContent || "[]") : [];
+
+      if (search) {
+        search.addEventListener("input", () => {
+          const terms = search.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
+          document.getElementById("search-results").hidden = !terms.length;
+          document.getElementById("page-content").hidden = !!terms.length;
+          const list = document.getElementById("search-list");
+          list.replaceChildren();
+          const matches = records.filter((r) => terms.every((term) => r.text.includes(term)));
+          document.getElementById("search-count").textContent = `${matches.length} ${matches.length === 1 ? "topic" : "topics"} found`;
+          for (const record of matches) {
+            const article = document.createElement("article");
+            const link = document.createElement("a");
+            link.href = record.path;
+            link.textContent = record.title;
+            const summary = document.createElement("p");
+            summary.textContent = record.summary;
+            article.append(link, summary);
+            list.append(article);
+          }
+          requestAnimationFrame(syncRulerBead);
+        });
+        search.addEventListener("keydown", (event) => {
+          if (event.key === "Escape") {
+            search.value = "";
+            search.dispatchEvent(new Event("input"));
+            search.blur();
+          }
+        });
+      }
+
+      const cmdModal = document.getElementById("cmd-modal");
+      const cmdInput = document.getElementById("cmd-input");
+      const cmdList = document.getElementById("cmd-list");
+      const openCmdBtn = document.getElementById("open-cmd");
+      const closeCmdBtn = document.getElementById("close-cmd");
+
+      const paletteItems = [
+        ...records,
+        {
+          title: "Find the right skill (Catalog)",
+          path: "/skills.html",
+          meta: "Capabilities",
+          text: "skills catalog minimum recommended defaults upstream lock mcp triage-feedback",
+        },
+        {
+          title: "Changelog & RSS feed",
+          path: "/changelog.html",
+          meta: "Updates",
+          text: "changelog updates rss feed history",
+        },
+      ];
+      let cmdActiveIdx = 0;
+      let cmdFiltered = paletteItems;
+
+      function renderCmdList(query) {
+        if (!cmdList) return;
+        const terms = query.toLowerCase().trim().split(/\s+/).filter(Boolean);
+        cmdFiltered = paletteItems.filter(
+          (it) => !terms.length || terms.every((t) => `${it.title} ${it.meta} ${it.text}`.toLowerCase().includes(t)),
+        );
+        cmdActiveIdx = 0;
+        cmdList.replaceChildren();
+        if (!cmdFiltered.length) {
+          const empty = document.createElement("p");
+          empty.className = "cmd-empty";
+          empty.textContent = `No handbook pages match "${query}".`;
+          cmdList.append(empty);
+          return;
+        }
+        cmdFiltered.forEach((it, idx) => {
+          const a = document.createElement("a");
+          a.className = "cmd-option";
+          a.role = "option";
+          a.href = it.path;
+          a.setAttribute("aria-selected", String(idx === cmdActiveIdx));
+          const span = document.createElement("span");
+          span.textContent = it.title;
+          const small = document.createElement("small");
+          small.textContent = it.meta;
+          a.append(span, small);
+          a.addEventListener("pointerenter", () => setCmdSelection(idx));
+          cmdList.append(a);
+        });
+      }
+
+      function setCmdSelection(idx) {
+        if (!cmdList || !cmdFiltered.length) return;
+        cmdActiveIdx = ((idx % cmdFiltered.length) + cmdFiltered.length) % cmdFiltered.length;
+        const opts = cmdList.querySelectorAll(".cmd-option");
+        opts.forEach((opt, i) => opt.setAttribute("aria-selected", String(i === cmdActiveIdx)));
+        opts[cmdActiveIdx]?.scrollIntoView({ block: "nearest" });
+      }
+
+      function openCmd() {
+        if (!cmdModal || !cmdInput) return;
+        cmdModal.hidden = false;
+        cmdInput.value = "";
+        renderCmdList("");
+        requestAnimationFrame(() => cmdInput.focus());
+      }
+
+      function closeCmd() {
+        if (!cmdModal || cmdModal.hidden) return;
+        cmdModal.hidden = true;
+        openCmdBtn?.focus();
+      }
+
+      openCmdBtn?.addEventListener("click", openCmd);
+      closeCmdBtn?.addEventListener("click", closeCmd);
+      cmdModal?.addEventListener("click", (e) => {
+        if (e.target === cmdModal) closeCmd();
+      });
+      cmdInput?.addEventListener("input", () => renderCmdList(cmdInput.value));
+      cmdInput?.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowDown") {
+          e.preventDefault();
+          setCmdSelection(cmdActiveIdx + 1);
+        } else if (e.key === "ArrowUp") {
+          e.preventDefault();
+          setCmdSelection(cmdActiveIdx - 1);
+        } else if (e.key === "Enter" && cmdFiltered[cmdActiveIdx]) {
+          e.preventDefault();
+          window.location.href = cmdFiltered[cmdActiveIdx].path;
+        }
+      });
+
+      window.addEventListener("keydown", (e) => {
+        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+          e.preventDefault();
+          cmdModal && !cmdModal.hidden ? closeCmd() : openCmd();
+          return;
+        }
+        if (e.key === "Escape" && cmdModal && !cmdModal.hidden) {
+          e.preventDefault();
+          closeCmd();
+          return;
+        }
+        if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) return;
+        if (e.key === "/") {
+          e.preventDefault();
+          if (search && search.offsetParent !== null) search.focus();
+          else openCmd();
+        }
+      });
+
+      /* ======================================================================
+         ACCESSIBLE TABS & COPY BUTTONS
+         ====================================================================== */
+      for (const tablist of document.querySelectorAll('[role="tablist"]')) {
+        const tabs = Array.from(tablist.querySelectorAll('[role="tab"]'));
+        const panels = tabs.map((t) => document.getElementById(t.dataset.panel));
+        const select = (nextTab, moveFocus = false) => {
+          tabs.forEach((tab, i) => {
+            const active = tab === nextTab;
+            tab.setAttribute("aria-selected", active ? "true" : "false");
+            tab.tabIndex = active ? 0 : -1;
+            const panel = panels[i];
+            if (!panel) return;
+            if (active) panel.removeAttribute("hidden");
+            else panel.setAttribute("hidden", "until-found");
+          });
+          if (moveFocus) nextTab.focus();
+          requestAnimationFrame(syncRulerBead);
+        };
+        tabs.forEach((tab, idx) => {
+          tab.addEventListener("click", () => select(tab, false));
+          tab.addEventListener("keydown", (e) => {
+            if (e.key !== "ArrowRight" && e.key !== "ArrowLeft" && e.key !== "Home" && e.key !== "End") return;
+            e.preventDefault();
+            const nextIdx =
+              e.key === "Home"
+                ? 0
+                : e.key === "End"
+                  ? tabs.length - 1
+                  : (idx + (e.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length;
+            select(tabs[nextIdx], true);
+          });
+          const panel = panels[idx];
+          if (panel) panel.addEventListener("beforematch", () => select(tab, false));
+        });
+      }
+
+      const copyTimers = new WeakMap();
+      let lastAnnouncement = "";
+
+      function legacyCopy(text) {
+        const prev = document.activeElement;
+        const area = Object.assign(document.createElement("textarea"), { value: text });
+        area.setAttribute("readonly", "");
+        area.style.cssText = "position:fixed;inset-block-start:0;opacity:0";
+        document.body.append(area);
+        area.select();
+        try {
+          return document.execCommand("copy");
+        } finally {
+          area.remove();
+          if (prev && typeof prev.focus === "function") prev.focus({ preventScroll: true });
+        }
+      }
+
+      function reportCopy(button, ok) {
+        const tip = button.nextElementSibling;
+        clearTimeout(copyTimers.get(button));
+        button.removeAttribute("data-copied");
+        button.removeAttribute("data-failed");
+        let msg = ok ? "Copied" : "Copy failed";
+        if (msg === lastAnnouncement) msg += "\u00A0";
+        lastAnnouncement = msg;
+        if (tip) tip.textContent = "";
+        void button.offsetWidth;
+        button.setAttribute(ok ? "data-copied" : "data-failed", "");
+        if (tip) requestAnimationFrame(() => { tip.textContent = msg; });
+        copyTimers.set(
+          button,
+          setTimeout(() => {
+            button.removeAttribute("data-copied");
+            button.removeAttribute("data-failed");
+            if (tip) tip.textContent = "";
+          }, 2000),
+        );
+      }
+
+      async function handleCopy(button, target) {
+        if (!button || !target) return;
+        const text = (target.innerText || target.textContent || "").trim();
+        if (!text) return;
+        try {
+          await navigator.clipboard.writeText(text);
+          reportCopy(button, true);
+        } catch {
+          reportCopy(button, legacyCopy(text));
+        }
+      }
+
+      document.addEventListener("command", (e) => {
+        if (e.command === "--copy") handleCopy(e.source, e.target);
+      });
+      if (!("commandForElement" in HTMLButtonElement.prototype)) {
+        document.addEventListener("click", (e) => {
+          const btn = e.target.closest('button[command="--copy"]');
+          if (btn) handleCopy(btn, document.getElementById(btn.getAttribute("commandfor")));
+        });
+      }
+
+      for (const pre of document.querySelectorAll(".prose pre")) {
+        if (pre.closest(".prompt-box") || pre.closest(".recommended-panel")) continue;
+        const wrap = document.createElement("div");
+        wrap.className = "code-wrap";
+        pre.parentNode.insertBefore(wrap, pre);
+        wrap.append(pre);
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "code-copy-btn";
+        btn.textContent = "Copy";
+        btn.setAttribute("aria-label", "Copy code block");
+        btn.addEventListener("click", async () => {
+          try {
+            await navigator.clipboard.writeText(pre.textContent);
+            btn.textContent = "Copied ✓";
+            setTimeout(() => { btn.textContent = "Copy"; }, 1600);
+          } catch {
+            btn.textContent = legacyCopy(pre.textContent || "") ? "Copied ✓" : "Copy";
+            setTimeout(() => { btn.textContent = "Copy"; }, 1600);
+          }
+        });
+        wrap.append(btn);
+      }
+
+      /* ======================================================================
+         INTERACTIVE CORPUS DOT-LATTICE (PROGRESSIVE ENHANCEMENT)
+         ====================================================================== */
+      const lattice = document.getElementById("ink-lattice");
+      if (lattice && !reducedMotion.matches) {
+        const circles = [...lattice.querySelectorAll("circle")];
+        const dots = circles.map((c) => {
+          const bx = Number(c.dataset.bx);
+          const by = Number(c.dataset.by);
+          return { c, bx, by, x: bx, y: by, vx: 0, vy: 0 };
+        });
+        let mx = -999, my = -999, tick = 0, raf = 0, visible = true;
+
+        lattice.addEventListener("pointermove", (e) => {
+          const rect = lattice.getBoundingClientRect();
+          mx = ((e.clientX - rect.left) / rect.width) * 620;
+          my = ((e.clientY - rect.top) / rect.height) * 120;
+        });
+        lattice.addEventListener("pointerleave", () => {
+          mx = -999;
+          my = -999;
+        });
+
+        function animateLattice() {
+          if (!visible || reducedMotion.matches) {
+            raf = 0;
+            return;
+          }
+          tick += 0.024;
+          for (let i = 0; i < dots.length; i++) {
+            const d = dots[i];
+            let tx = d.bx;
+            let ty = d.by + Math.sin(tick + d.bx * 0.024) * 1.5;
+            const dx = d.x - mx;
+            const dy = d.y - my;
+            const dist = Math.hypot(dx, dy);
+            if (dist < 76 && dist > 0.1) {
+              const force = (1 - dist / 76) * 12;
+              tx += (dx / dist) * force;
+              ty += (dy / dist) * force;
+            }
+            d.vx = (d.vx + (tx - d.x) * 0.14) * 0.76;
+            d.vy = (d.vy + (ty - d.y) * 0.14) * 0.76;
+            d.x += d.vx;
+            d.y += d.vy;
+            d.c.setAttribute("cx", d.x.toFixed(2));
+            d.c.setAttribute("cy", d.y.toFixed(2));
+          }
+          raf = requestAnimationFrame(animateLattice);
+        }
+
+        if ("IntersectionObserver" in window) {
+          new IntersectionObserver((entries) => {
+            visible = entries[0]?.isIntersecting ?? true;
+            if (visible && !raf) raf = requestAnimationFrame(animateLattice);
+          }).observe(lattice);
+        } else {
+          raf = requestAnimationFrame(animateLattice);
+        }
+      }
+    </script>
+  </body>
+</html>

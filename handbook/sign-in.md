@@ -1,7 +1,6 @@
 ---
 title: Isolate client sign-in
 summary: Separate clients at both the Clerk user pool and the OAuth provider registration.
-status: Draft
 ---
 
 Use a separate Clerk application for each client. Organizations and satellite
@@ -26,7 +25,7 @@ support and permissions allow. Another client's credentials may not.
 
 The [Clerk procedure](../recipes/clerk.md) includes the publishable-key diagnostic,
 provider setup, and callback checks. Preview configuration follows the same
-[parity and data-protection rules](secrets.md#match-production-behavior-in-previews).
+[secret and preview isolation rules](../handbook.md#4-isolate-secrets-and-client-boundaries).
 
 ## Treat OAuth clients as a different direction
 

@@ -1,24 +1,18 @@
-# Publishes the rendered corpus to GitHub Pages.
-#
-# The site is built by CI and never from a workstation (handbook/release.md), so what
-# is published is always what is on main. The renderer and three validators
-# check structure, metadata, skills, and design before publishing. They do not
-# replace a review of requirements, citations, or runnable examples (handbook/maintaining.md).
+# Publishes the Astro handbook site to GitHub Pages.
 name: Publish the handbook
 
 on:
   push:
     branches: [main]
-    # Path-filtered, per handbook/release.md. The lock supplies the homepage's
-    # default skill inventory, so changing it must rebuild the site.
     paths:
+      - "handbook.md"
       - "CHANGELOG.md"
       - "handbook/**"
       - "recipes/**"
       - "evidence/**"
       - "skills/**"
       - "skills-lock.json"
-      - "DESIGN.md"
+      - "site/**"
       - "scripts/**"
       - "templates/**"
       - "tests/**"
@@ -30,8 +24,6 @@ permissions:
   pages: write
   id-token: write
 
-# handbook/release.md — a half-finished deploy interrupted by the next one leaves the
-# site in a state neither deploy intended.
 concurrency:
   group: pages
   cancel-in-progress: false
@@ -42,37 +34,25 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # The renderer is plain ESM over node: builtins — no dependencies to
-      # install. The version matches the one mise.toml pins.
       - uses: actions/setup-node@v4
         with:
           node-version: "24.18.0"
 
-      - name: Render the corpus
-        run: node scripts/build-handbook.mjs
+      - name: Install Astro site dependencies
+        run: npm ci --prefix site
 
-      - name: Check every document against handbook/maintaining.md
-        run: node scripts/validate-documents.mjs
-
-      - name: Check DESIGN.md
-        run: node scripts/validate-design.mjs
+      - name: Build Astro handbook site
+        run: npm run build --prefix site
 
       - name: Check skills and attribution
         run: node scripts/check-skills.mjs
 
-      - name: Test handbook behavior
+      - name: Test handbook and link integrity
         run: node --test tests/test-handbook.mjs
 
-      # Pages serves the artifact as-is, but a leading underscore in a future
-      # filename would be dropped by Jekyll if it ever ran.
       - name: Mark as not Jekyll
         run: touch out/handbook/.nojekyll
 
-      # The custom domain is configured in Pages settings; shipping it in the
-      # artifact too makes the binding deterministic rather than dependent on a
-      # setting that a redeploy can clear. Keep this in step with the DNS
-      # CNAME — standards → the-focus-ai.github.io, DNS-only through Cloudflare,
-      # since proxying blocks certificate issuance.
       - name: Claim the custom domain
         run: echo standards.thefocus.ai > out/handbook/CNAME
 
@@ -83,7 +63,6 @@ jobs:
   deploy:
     needs: build
     runs-on: ubuntu-latest
-    # handbook/release.md — the target is named, not inherited from ambient state.
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

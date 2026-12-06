@@ -75,8 +75,9 @@ Per impacted pack under `docs/specs/<domain>/<pack>.md` (keep facts stated once;
    - `## Acceptance Criteria` (`criterion`, Tier 1): **2–5** surface-vocabulary behaviors passing the **Three-Gate Sieve**: (a) code in this pack can break it, (b) a reviewer would flag its absence as a gap, and (c) no inherited `docs/standards/*.md` rule already covers it.
    - `## World Assumptions` (`assumption`, Tier 2): external `W` facts and observable breakage symptoms.
    - `## Oracles` (`oracle`, Tier 0/1): Golden Pins, metamorphic invariants, and executable read-only verification checks.
-3. **`## Open Callouts`**: KAOS Obstacles or unresolved Tier 0 conflict forks (`status: "open"` decisions). Never guess past them.
-4. **`docs/INDEX.md` Glossary**: Keep shared surface nouns and units updated once in the top-level `## Glossary` table.
+3. **Coverage**: Every observable behavior the code establishes (status codes, formats and lengths, auth requirements, defaults) **MUST** appear as a rule in a pack, even when nobody discussed it. A decision records *why*; a rule records *what*. A behavior that lives only in `docs/decisions.jsonl` or `docs/oracles/` is lost on a cold rebuild.
+4. **`## Open Callouts`**: KAOS Obstacles or unresolved Tier 0 conflict forks (`status: "open"` decisions). Never guess past them.
+5. **`docs/INDEX.md` Glossary**: Keep shared surface nouns and units updated once in the top-level `## Glossary` table.
 
 ### Structural & Standards Governance Operations
 

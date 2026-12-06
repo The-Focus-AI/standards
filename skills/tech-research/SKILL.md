@@ -60,7 +60,8 @@ Note the version you researched. Libraries move; an unversioned claim rots silen
 
 ### 4. Write the report
 
-In this corpus, read `handbook/maintaining.md` and write `evidence/<topic>.md`.
+In this corpus, read `handbook.md` and write `evidence/<topic>.md` with `title`,
+`summary`, and `checked` ISO date in frontmatter.
 Elsewhere follow the target's adopted convention, not an assumed fleet-wide
 filename rule. Use the date claims were actually checked.
 Preserve existing original authorship; do not infer it from a template. For a

@@ -1,7 +1,6 @@
 ---
 title: "Host interactive agent views"
 summary: "Let providers own their tools and UI; authorize every interaction at the host boundary."
-status: "Draft"
 ---
 
 

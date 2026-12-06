@@ -1,0 +1,92 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { loadReferenceDocs } from "../../lib/corpus.mjs";
+import { renderMarkdown } from "../../lib/render.mjs";
+
+export async function getStaticPaths() {
+  const docs = loadReferenceDocs();
+  return docs.map((doc, idx) => ({
+    params: { group: doc.group, slug: doc.slug },
+    props: {
+      doc,
+      prevDoc: idx > 0 ? docs[idx - 1] : null,
+      nextDoc: idx < docs.length - 1 ? docs[idx + 1] : null,
+    },
+  }));
+}
+
+const { doc, prevDoc, nextDoc } = Astro.props;
+const { html, headings } = await renderMarkdown(doc.body, doc.path);
+const h2Sections = headings.filter((h) => h.depth === 2);
+const pillLabel =
+  doc.group === "recipes" ? "Stack recipe" : doc.group === "evidence" ? "Evidence" : "Contract";
+---
+
+<BaseLayout
+  title={doc.title}
+  description={doc.summary}
+  currentPath={doc.url}
+  headings={headings}
+>
+  <div class="reading">
+    <div class="reading-main">
+      <div class="page-top">
+        <p class="eyebrow">
+          <span>{doc.groupLabel}</span>
+          <span class="status-pill" data-tone={doc.group === "evidence" ? "neutral" : undefined}>
+            {pillLabel}
+          </span>
+          <span class="path-tag">{doc.path}</span>
+        </p>
+        <h1>{doc.title}</h1>
+        {doc.summary && <p class="lede">{doc.summary}</p>}
+      </div>
+
+      <div class="notice">
+        <span>
+          {doc.checked
+            ? `Observed implementation record (last checked ${doc.checked}).`
+            : "Detailed procedure behind the master handbook."}
+        </span>
+        <span class="notice-links">
+          <a href="/">← Master handbook</a> · <a href={`/${doc.path}`}>Raw .md ↓</a> · <a href={`https://github.com/The-Focus-AI/standards/blob/main/${doc.path}`}>GitHub ↗</a>
+        </span>
+      </div>
+
+      <article class="prose" set:html={html} />
+
+      <nav class="pager" aria-label="Adjacent pages">
+        {prevDoc ? (
+          <a class="chip" href={prevDoc.url}>
+            <span>← {prevDoc.title}</span>
+          </a>
+        ) : (
+          <a class="chip" href="/">
+            <span>← Engineering handbook</span>
+          </a>
+        )}
+        {nextDoc && (
+          <a class="chip" href={nextDoc.url}>
+            <span>{nextDoc.title} →</span>
+          </a>
+        )}
+      </nav>
+    </div>
+
+    {h2Sections.length > 0 && (
+      <aside class="toc" aria-label="Sections on this page">
+        <h2>On this page ({h2Sections.length})</h2>
+        {h2Sections.map((h, i) => (
+          <a
+            href={`#${h.slug}`}
+            class={`sidenote${i === 0 ? " is-lit" : ""}`}
+            data-toc-link={i}
+          >
+            <span class="toc-num">§ {String(i + 1).padStart(2, "0")}</span>
+            <strong>{h.text}</strong>
+          </a>
+        ))}
+      </aside>
+    )}
+  </div>
+</BaseLayout>

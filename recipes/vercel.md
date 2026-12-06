@@ -1,21 +1,20 @@
 ---
 title: "Deploy on Vercel"
 summary: "Preview parity, native environment delivery, and isolated data writes."
-status: "Reference"
 ---
 
-Follow [release guidance](../handbook/release.md) before changing a deployment.
+Follow [the engineering handbook](../handbook.md#right-sized-ceremony-project-maturity)
+before changing a deployment.
 
 Canonical pattern for Next.js apps on Vercel with GitHub previews, fnox-backed
 secrets, Neon, Vercel Blob, and Clerk. Reference implementation: the **habitats**
 repo (Next.js, fnox, Neon + Blob + Clerk). The maintained sync implementation
 is this repository's `scripts/sync-secrets.mjs`, not the former bulk-export task.
 
-For remote-server / pi / tmux setup see `handbook/development.md`. For Clerk domain and
-OAuth rules see `recipes/clerk.md`. For the full fnox playbook see
-`recipes/fnox.md`. For CI, testing against previews, and
-failure notification see `handbook/release.md` and
-`recipes/ci.md`.
+For cloud workspace setup see [handbook.md](../handbook.md#1-develop-in-reproducible-cloud-workspaces).
+For Clerk domain and OAuth rules see [recipes/clerk.md](clerk.md). For the full fnox
+playbook see [recipes/fnox.md](fnox.md). For CI, testing against previews, and failure
+notification see [recipes/ci.md](ci.md).
 
 ## Defaults
 

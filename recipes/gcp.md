@@ -1,23 +1,22 @@
 ---
 title: "Deploy on GCP"
-summary: "Explicit targets, identities, Secret Manager versions, and Cloud Run delivery."
-status: "Reference"
+summary: "Explicit targets, identities, Secret Manager versions, Cloud Run PR previews, and rollback."
 ---
 
-Follow [release guidance](../handbook/release.md) before changing a deployment.
+Follow [the engineering handbook](../handbook.md#right-sized-ceremony-project-maturity)
+before changing a deployment.
 
-Canonical pattern for deploying and operating Focus projects on Google Cloud.
-Reference implementations:
+Canonical pattern for deploying and operating Focus projects on Google Cloud:
 
-| Project | Runtime | Pattern |
+| Workload | Runtime | Pattern |
 | --- | --- | --- |
-| **foundtain-creek** (Fountain Creek) | Cloud Run (+ Scheduler, GCS, Secret Manager) | Named gcloud config + project-local ADC + `mise` deploy tasks |
-| **qbsync** | App Engine (+ cron) | Isolated gcloud config `qb-to-sheets` + fnox at deploy time |
+| New HTTP APIs, webhooks, and workers | Cloud Run (+ Scheduler, GCS, Secret Manager) | Named `gcloud` config + project-local ADC + `mise` deploy tasks |
+| Existing App Engine services | App Engine (+ cron) | Isolated `gcloud` config + `mise run deploy` wrapper |
 
 This recipe owns GCP secret delivery. The [fnox procedure](fnox.md) owns
 bootstrap concepts and the sync contract. For Vercel apps see [Vercel deployment](vercel.md).
 
-For the **habitats / Umwelten agent runtime** (GCE VM, Docker-out-of-Docker,
+For the **umwelten / habitats agent runtime** (GCE VM, Docker-out-of-Docker,
 self-hosted GitHub runner, no PR previews on GCP), see `evidence/gaia-runtime.md` —
 that CD shape does not apply to Cloud Run.
 
@@ -31,8 +30,8 @@ that CD shape does not apply to Cloud Run.
 | Deploy commands | Explicit `--project` and `--region` in mise tasks (never rely on “whatever is active”) |
 | User auth | `mise run auth` → `gcloud auth login` + Application Default Credentials |
 | Automation | Prefer **service account impersonation** or Workload Identity; avoid downloaded SA key JSON when org policy allows |
-| App secrets | 1Password → fnox in an authorized cloud job → **Secret Manager**; Cloud Run binds secret references, not values |
-| Preferred compute for new services | **Cloud Run** (source deploy or image). Use App Engine when the existing project already standardized on it (qbsync). Agent orchestration that needs a host Docker daemon → `evidence/gaia-runtime.md`. |
+| App secrets | **Native GCP Secret Manager** (when GCP is the project boundary) or 1Password → fnox → **Secret Manager**; Cloud Run binds numeric secret versions, not values |
+| Preferred compute for new services | **Cloud Run** (source deploy or image). Use App Engine only when an existing project already standardized on it. Agent orchestration that needs a host Docker daemon → `evidence/gaia-runtime.md`. |
 
 ## Mental model
 
@@ -51,14 +50,14 @@ still pass `--project` / `--region` in every deploy task.
 
 ### Tools and env
 
-Pin tested `gcloud` and fnox versions through mise (the sync source contract
-checked here is fnox v1.45.0; `recipes/fnox.md` records its limits). Configure the
-non-secret project context separately:
+Pin tested `gcloud` (and `fnox` when syncing from 1Password; the sync source
+contract checked here is fnox v1.45.0, see `recipes/fnox.md`) through mise.
+Configure the non-secret project context separately:
 
 ```toml
 [env]
-CLOUDSDK_ACTIVE_CONFIG_NAME = "foundtaincreek"   # or qb-to-sheets, client-acme, …
-GOOGLE_CLOUD_PROJECT = "foundtaincreek"
+CLOUDSDK_ACTIVE_CONFIG_NAME = "acme-api"   # one named config per project/client
+GOOGLE_CLOUD_PROJECT = "acme-api-prod"
 GOOGLE_CLOUD_REGION = "us-central1"
 # Optional: project-local ADC so libraries don't depend on ~/.config/gcloud
 # GOOGLE_APPLICATION_CREDENTIALS = "{{config_root}}/.adc.json"
@@ -69,29 +68,28 @@ Add `.adc.json` (if used) to `.gitignore`. Do **not** commit credential files.
 ### Create and authenticate a named configuration
 
 ```bash
-# One-time (also encapsulate as mise run auth — see fountain creek / qbsync)
-gcloud config configurations create foundtaincreek
-gcloud config configurations activate foundtaincreek
-gcloud config set project foundtaincreek
+# One-time (encapsulate as mise run auth)
+gcloud config configurations create acme-api
+gcloud config configurations activate acme-api
+gcloud config set project acme-api-prod
 gcloud config set compute/region us-central1
 gcloud auth login
 gcloud auth application-default login
 ```
 
-qbsync pattern — isolate without touching the user’s default config:
+Isolate without touching the user's default configuration:
 
 ```bash
-export CLOUDSDK_ACTIVE_CONFIG_NAME=qb-to-sheets
+export CLOUDSDK_ACTIVE_CONFIG_NAME=acme-api
 # Create once; if it already exists, inspect it rather than suppressing errors.
-gcloud config configurations create qb-to-sheets
+gcloud config configurations create acme-api
 gcloud auth login
 gcloud auth application-default login
 ```
 
-Fountain Creek additionally copies ADC into a **project-local** `.adc.json` and
-patches `quota_project_id`, so libraries use repo-scoped credentials via mise
-`GOOGLE_APPLICATION_CREDENTIALS`. Prefer that when multiple GCP projects are
-open on one machine.
+You can also copy ADC into a **project-local** `.adc.json` and patch
+`quota_project_id`, so client libraries use repo-scoped credentials via mise
+`GOOGLE_APPLICATION_CREDENTIALS` when multiple GCP projects are open on one machine.
 
 ### Required mise tasks
 
@@ -102,14 +100,13 @@ open on one machine.
 | `mise run deploy` or `deploy-<service>` | Deploy with explicit `--project` / `--region` |
 | `mise run watch-logs` / log helpers | Tail Cloud Run or App Engine logs for this project |
 
-Optional but useful: `auth-revoke`, `enable-apis`, `deploy-all`, Scheduler setup
-tasks (see foundtain-creek `mise.toml`).
+Optional tasks: `auth-revoke`, `enable-apis`, `deploy-all`, and Cloud Scheduler setup.
 
-## Cloud Run (Fountain Creek pattern)
+## Cloud Run
 
-Use for HTTP services, webhooks, workers triggered by Eventarc/Scheduler.
-Run production builds/deploys in CI (`handbook/release.md`); `--source .` below is
-Cloud Build input, not authorization to release an unreviewed workspace.
+Use for HTTP services, webhooks, and workers triggered by Eventarc or Cloud Scheduler.
+Run production builds and deploys in CI; `--source .` below is Cloud Build input, not
+authorization to release an unreviewed workspace.
 
 ```bash
 gcloud run deploy SERVICE \
@@ -117,7 +114,7 @@ gcloud run deploy SERVICE \
   --project "$GOOGLE_CLOUD_PROJECT" \
   --region "$GOOGLE_CLOUD_REGION" \
   --set-env-vars "GCS_BUCKET=…,NON_SECRET=…" \
-  --set-secrets "NOTION_API_KEY=notion-api-key:latest,…" \
+  --set-secrets "EXTERNAL_API_KEY=external-api-key:1,…" \
   --memory 512Mi \
   --timeout 300s
   # --allow-unauthenticated   # only for public webhooks/front doors
@@ -126,29 +123,44 @@ gcloud run deploy SERVICE \
 
 Conventions:
 
-- One mise task per service (`deploy-invoice-parse`, …); `deploy-all` depends on them.
-- Non-secrets via `--set-env-vars`; secrets via **Secret Manager** + `--set-secrets`.
-- Public only when required (Notion/Xero OAuth callbacks, public dashboards).
+- One mise task per service (`deploy-worker`, …); `deploy-all` depends on them.
+- Non-secrets via `--set-env-vars`; secrets via **Secret Manager** + `--set-secrets` /
+  `--update-secrets` pinned to numeric versions.
+- Public only when required (external OAuth callbacks, public webhooks, front doors).
 - Polling / periodic work: **Cloud Scheduler** → Cloud Run with OIDC to the
-  runtime service account (see `setup-drive-watcher-scheduler` in foundtain-creek).
+  runtime service account.
 - Prefer `--source .` for small Node/Python services; use Artifact Registry images
   when build is heavy or multi-service.
 
 ### Secrets on Cloud Run
 
-Two patterns; this is their platform owner. Bootstrap, profile semantics and
-runtime-key allowlists are in `recipes/fnox.md`. Both keep 1Password authoritative.
+Three patterns; this recipe is their platform owner (`handbook/secrets.md`).
+Bootstrap, profile semantics, and runtime-key allowlists for 1Password-backed
+projects are in `recipes/fnox.md`.
 
 | Pattern | When | How |
 | --- | --- | --- |
+| **C — Native GSM** | GCP is the client/project boundary (no cross-cloud 1P need) | Secrets live natively in the GCP project's Secret Manager; IAM/WIF controls access and Cloud Run binds numeric versions |
+| **B — GSM mirrors 1P** | Multi-cloud or company 1Password is the shared source of truth | Authorized job syncs allowlisted values to GSM; Cloud Run binds numeric GSM versions |
 | **A — fnox at start** | A deliberate runtime dependency on 1Password is acceptable | GSM holds the scoped bootstrap token; a verified image runs fnox before the app |
-| **B — GSM mirrors 1P** | Prefer native runtime delivery, no 1P call at cold start | Authorized job syncs allowlisted values; Cloud Run binds numeric GSM versions |
 
-Pattern B is the default here. Pattern A does not have a measured latency claim
-or a ready-to-use runtime image in this corpus; validate it for the application.
-Fountain Creek's original examples use native Secret Manager bindings. qbsync's
-legacy App Engine deploy-time configuration is a separate path, not evidence
-that Cloud Run needs fnox in the runtime image.
+Choose **Pattern C** when the entire service and client boundary live on Google
+Cloud, or **Pattern B** when developers and CI share credentials across clouds via
+`thefocusai.1password.com`. Pattern A does not have a measured latency claim or a
+ready-to-use runtime image in this corpus; validate it for the application.
+
+#### Pattern C: native GCP Secret Manager (no 1Password dependency)
+
+1. Provision secret containers in the project's GCP Secret Manager with explicit
+   replication/residency policy and add values via stdin (`gcloud secrets versions add
+   SECRET --project "$GOOGLE_CLOUD_PROJECT" --data-file=-`), never via CLI flags.
+2. Grant the Cloud Run runtime service account `roles/secretmanager.secretAccessor`
+   only on the secrets that service reads [3]. Grant human/CI secret writers
+   `roles/secretmanager.secretVersionAdder` separately.
+3. For cloud `devenv` (`development`–`beta`), either read non-production secrets via
+   project-local ADC (`mise run auth`) or bind them to dev Cloud Run services; never
+   grant `devenv` identities access to `production` secret containers.
+4. Bind confirmed numeric versions (`--update-secrets` / `--set-secrets`) on deploy [4].
 
 #### Pattern B: sync runtime values to existing GSM secrets
 
@@ -255,31 +267,84 @@ systemd `EnvironmentFile`, protect its ownership/mode and lifecycle rather than
 treating `/etc/fnox/token` as disposable. Those adapters are not tested by this
 Cloud Run/GSM sync implementation.
 
-## App Engine (qbsync pattern)
+## Observability, previews, and rollback
 
-Use when the project is already on App Engine (cron + Flask, etc.).
+### PR previews via Cloud Run revision tags
+
+Deploy pull request candidates with `--no-traffic` and a deterministic `--tag` so
+Cloud Run provisions a dedicated `https://pr-<N>---<service>-<hash>.a.run.app`
+preview URL without shifting live traffic:
+
+```bash
+gcloud run deploy "$SERVICE" \
+  --image "$CI_IMAGE_DIGEST" \
+  --project "$GOOGLE_CLOUD_PROJECT" \
+  --region "$GOOGLE_CLOUD_REGION" \
+  --no-traffic \
+  --tag "pr-${PR_NUMBER}" \
+  --service-account "$PREVIEW_RUNTIME_SA"
+```
+
+Scale database isolation to declared
+[maturity](../handbook.md#right-sized-ceremony-project-maturity): `development`, `alpha`,
+and `beta` previews may connect to a shared non-production Cloud SQL / AlloyDB database;
+once `production` exists, point `pr-<N>` revisions at a non-production instance or per-PR
+schema/database clone, never the production database. Publish `context=preview/e2e` on the
+commit SHA ([CI recipe](ci.md)) after running smoke/Playwright checks against the tagged URL.
+
+### One-step traffic rollback
+
+Keep additive database migrations backward-compatible so traffic can shift back to
+the previous healthy revision in one command during an incident or failed acceptance
+gate ([cutover and recovery](../handbook/release.md)):
+
+```bash
+gcloud run services update-traffic "$SERVICE" \
+  --project "$GOOGLE_CLOUD_PROJECT" \
+  --region "$GOOGLE_CLOUD_REGION" \
+  --to-revisions="${PREVIOUS_REVISION}=100"
+```
+
+### Structured telemetry and read-only agent triage
+
+Emit structured JSON to `stdout`/`stderr` including `severity`, `request_id`,
+`git_sha`, `environment`, and `logging.googleapis.com/trace` so **Cloud Logging**,
+**Error Reporting**, and **Cloud Trace** correlate every request and span inside the
+client's GCP project
+([forward pressure](../handbook.md#forward-pressure-telemetry-customer-feedback-and-stressor-triage)):
+
+- Grant triage and `devenv` investigation agents a dedicated read-only service account
+  (`roles/logging.viewer` and `roles/cloudtrace.user`), never `roles/editor`,
+  `roles/run.admin`, or production Secret Accessor.
+- Route Cloud Monitoring alerts, Cloud Scheduler synthetic-probe failures, or Google
+  Forms/Drive `sha256` watches into the deduplicated Issue ↔ Slack stressor triage
+  loop (`recipes/ci.md`).
+
+## App Engine (legacy services)
+
+Use only when an existing service already runs on App Engine (cron + Python/Node, etc.).
 
 ```toml
 [tasks.deploy]
 run = '''
 set -euo pipefail
-export CLOUDSDK_ACTIVE_CONFIG_NAME=qb-to-sheets
+export CLOUDSDK_ACTIVE_CONFIG_NAME=legacy-sync
 # stage any generated data the app bundle needs
-fnox exec -- ./deploy steering_house app --quiet
-./deploy steering_house cron --quiet
+fnox exec -- ./deploy app --quiet
+./deploy cron --quiet
 '''
 ```
 
 Conventions:
 
-- Isolated config name matching the GCP project (e.g. `qb-to-sheets`).
+- Isolated config name matching the GCP project (e.g. `legacy-sync`).
 - `mise run deploy` is the only supported ship path; document data-staging steps
   so generated JSON is included in the App Engine bundle.
 - Logs: `gcloud app logs tail --project=…` behind `mise run watch-logs`.
 
 ## Multi-project / multi-client machines
 
-1. One named configuration per GCP project (`client-acme-prod`, `foundtaincreek`, …).
+1. One named configuration per GCP project (`client-a-prod`, `client-b-prod`, …).
 2. Each repo sets `CLOUDSDK_ACTIVE_CONFIG_NAME` in its own `mise.toml`.
 3. Deploy scripts always pass `--project` / `--region`.
 4. Prefer **service account impersonation** over SA key files:
@@ -292,12 +357,10 @@ Conventions:
      --impersonate-service-account=deploy-sa@PROJECT.iam.gserviceaccount.com
    ```
 
-5. CI: GitHub Actions + **Workload Identity Federation** (no keys). See the
-   multi-project report references.
+5. CI: GitHub Actions + **Workload Identity Federation** (no keys).
 
 Do **not** use direnv as the primary switcher in new projects — mise `[env]` is
-the org standard. The older report mentions direnv; treat that as background
-research only.
+the org standard.
 
 ## Auth troubleshooting
 
@@ -310,9 +373,8 @@ key. Prefer:
 3. CI + Workload Identity for unattended deploys.
 
 Avoid downloading SA JSON keys when org policy
-`iam.disableServiceAccountKeyCreation` is on (common). Fountain Creek’s
-`docs/gcloud-auth.md` documents the Keychain case in detail — keep that
-project-local; this standard prefers impersonation / WIF / Cloud Shell.
+`iam.disableServiceAccountKeyCreation` is on (common); prefer impersonation,
+Workload Identity Federation, or Cloud Shell.
 
 ## Anti-patterns
 
@@ -331,22 +393,20 @@ project-local; this standard prefers impersonation / WIF / Cloud Shell.
 
 - [ ] GCP project created; billing and required APIs enabled (`mise run enable-apis`)
 - [ ] Named gcloud configuration; `CLOUDSDK_ACTIVE_CONFIG_NAME` in `mise.toml`
-- [ ] `gcloud` (and `fnox` if needed) in `[tools]`; `mise run auth` / `auth-status`
+- [ ] `gcloud` (and `fnox` if syncing from 1Password) in `[tools]`; `mise run auth` / `auth-status`
 - [ ] `.adc.json` / key files gitignored
-- [ ] Deploy tasks with explicit `--project` and `--region`
-- [ ] Secrets in 1Password + Secret Manager (or documented fnox-at-start pattern)
-- [ ] Log/tail tasks for the chosen runtime (Cloud Run or App Engine)
+- [ ] Deploy tasks with explicit `--project` and `--region` (plus `--no-traffic --tag` preview task on Cloud Run)
+- [ ] Secrets in native GCP Secret Manager (Pattern C) or 1Password → Secret Manager (Pattern B) with numeric versions
+- [ ] Structured JSON logging (`request_id`, `git_sha`) + read-only `roles/logging.viewer` SA for agent triage
 - [ ] Scheduler / Eventarc wired if the design needs polling or GCS triggers
 - [ ] Smoke deploy + `gcloud run services list` / App Engine versions check
 
-## Where the source material lives
+## Related procedures
 
-| Source | Role |
+| Document | Role |
 | --- | --- |
-| `foundtain-creek/reports/2026-02-02-gcloud-cloud-run-multi-project.md` | Original research; retained in this repository's Git history |
-| `foundtain-creek/mise.toml` + `docs/gcloud-*.md` | Cloud Run + auth tasks |
-| `qbsync/mise.toml` | App Engine + isolated config + fnox deploy |
-| `recipes/fnox.md` | Bootstrap, fnox semantics and common sync contract; GCP procedures stay here |
+| [Configure fnox and secret delivery](fnox.md) | Bootstrap, fnox semantics, and common sync contract |
+| [Configure CI and failure routing](ci.md) | Preview status checks, scheduled feedback triage, and Slack routing |
 
 ## Verification and primary sources
 

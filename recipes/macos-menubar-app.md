@@ -1,13 +1,14 @@
 ---
 title: "Build and release single-file macOS menu bar apps"
 summary: "Architecture, TCC-safe bundling, sed unit testing, reproducible icons, and universal GitHub Releases."
-status: "Reference"
 ---
 
 Native macOS menu bar utilities need hardware, WindowServer, and TCC permissions
 that Linux cloud containers cannot exercise. Record that local/macOS runner
-exception in the project's `AGENTS.md` ([development](../handbook/development.md))
-and follow the approval and release gates in [release](../handbook/release.md).
+exception in the project's `AGENTS.md`
+([cloud workspaces](../handbook.md#1-develop-in-reproducible-cloud-workspaces)) and
+follow the maturity and release gates in
+[handbook.md](../handbook.md#right-sized-ceremony-project-maturity).
 
 ## Keep one Swift source file, two execution modes
 

@@ -1,10 +1,10 @@
 ---
 title: "Configure fnox and secret delivery"
 summary: "Project bootstrap, profile semantics, and the explicit runtime-key sync contract."
-status: "Reference"
 ---
 
-Follow the [secret-handling guidance](../handbook/secrets.md) before setup.
+Follow [secret and client isolation](../handbook.md#4-isolate-secrets-and-client-boundaries)
+before setup.
 
 A reference for setting up isolated, auditable secret management on any project.
 Goals:
