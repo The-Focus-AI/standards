@@ -35,8 +35,12 @@ description = "List all declared secrets and where they resolve from"
 run = "fnox list"
 
 [tasks.install]
-description = "Install the skills MCP server's dependencies; agent skills are committed under .agents/skills"
-run = "npm ci --prefix server"
+description = "Install the Astro site and skills MCP server dependencies; agent skills are committed under .agents/skills"
+run = '''
+set -eu
+npm ci --prefix site
+npm ci --prefix server
+'''
 
 [tasks.dev]
 description = "Run lint + test in development mode"
@@ -47,7 +51,7 @@ mise run test
 '''
 
 [tasks.lint]
-description = "Offline checks: Markdown, skills, design, handbook links and navigation"
+description = "Offline checks: Markdown, skills, and Astro handbook build"
 run = '''
 set -eu
 echo "==> Linting markdown..."
@@ -63,14 +67,8 @@ node scripts/check-skills.mjs || {
   exit 1
 }
 echo ""
-echo "==> Validating DESIGN.md..."
-node scripts/validate-design.mjs
-echo ""
-echo "==> Building the handbook..."
-node scripts/build-handbook.mjs
-echo ""
-echo "==> Checking documents conform to handbook/maintaining.md..."
-node scripts/validate-documents.mjs
+echo "==> Building Astro handbook site..."
+npm run build --prefix site
 '''
 
 [tasks."skills:check"]
@@ -87,7 +85,7 @@ echo "  ✓ Fixes applied"
 '''
 
 [tasks.test]
-description = "Run offline behavior tests (no credentials or Docker)"
+description = "Run offline behavior tests (handbook links/build + secret sync)"
 run = '''
 set -eu
 node --test tests/test-*.mjs
@@ -105,8 +103,8 @@ echo "==> Integration tests (docker build + smoke)..."
 description = "Explain the CI-only deployment path; never publish from this workspace"
 run = '''
 set -eu
-echo "No deployment performed: GitHub Actions pages.yml publishes main (handbook/release.md)." >&2
-echo "After the recorded release approval, an authorized operator may dispatch: gh workflow run pages.yml --ref main" >&2
+echo "No deployment performed: GitHub Actions pages.yml publishes main (handbook.md)." >&2
+echo "After release approval, an authorized operator may dispatch: gh workflow run pages.yml --ref main" >&2
 echo "Use mise run handbook:build for a build-only check; it does not verify deployment." >&2
 exit 1
 '''
@@ -127,29 +125,21 @@ description = "Test the skills MCP server end to end (fake GitHub, memory store)
 run = "npm test --prefix server"
 
 [tasks."server:build"]
-description = "Build Vercel output: the static handbook plus the skills MCP server function"
+description = "Build Vercel output: the static Astro handbook plus the skills MCP server function"
 run = "npm run build --prefix server"
 
 [tasks."handbook:build"]
-description = "Render the whole corpus to out/handbook/ and check conformance"
-run = "node scripts/build-handbook.mjs"
+description = "Build the Astro site and raw Markdown corpus to out/handbook/"
+run = "npm run build --prefix site"
 
 [tasks."handbook:preview"]
-description = "Render the corpus and serve the site at http://localhost:8900/"
+description = "Build the Astro site and serve out/handbook at http://localhost:8900/"
 run = '''
 set -eu
-node scripts/build-handbook.mjs
+npm run build --prefix site
 echo "==> http://localhost:8900/"
-python3 -m http.server -d out/handbook 8900
+python3 -u -m http.server -b :: -d out/handbook 8900
 '''
-
-[tasks."docs:validate"]
-description = "Validate handbook metadata, local links, and navigation coverage"
-run = "node scripts/validate-documents.mjs"
-
-[tasks."design:validate"]
-description = "Validate DESIGN.md: token references, WCAG AA pairs, and the measured-contrast table"
-run = "node scripts/validate-design.mjs"
 
 [tasks."generate:dockerfile"]
 description = "Run pi in batch mode with the generate-dockerfile prompt"

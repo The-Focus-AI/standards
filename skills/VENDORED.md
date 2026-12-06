@@ -21,7 +21,8 @@ each owned skill to appear once and checks vendored lint exemptions.
 | `pptx-decks` | Presentation mechanics split out of `focus-ai-brand` |
 | `setup-project` | Converted from the former project-setup prompt; absorbed `standardize-project` and `standards-map` |
 | `tech-research` | Adapted from the `tech-research` agent in `The-Focus-AI/focus-agents` |
-| `work-next-issue` | Executes the issue-to-review procedure in `handbook/work.md` |
+| `triage-feedback` | Scheduled cloud loop: prod `feedback` table → GitHub Issue → Slack thread → Preview PR (`handbook.md`) |
+| `work-next-issue` | Executes the issue-to-review procedure in `handbook.md` |
 | `build-focus-course` | Adapted from W. Schenk's local Codex course-authoring skill, 2026-10-12; maintained here |
 
 ## Vendored
@@ -154,11 +155,9 @@ corpus conventions. This records the maintenance work, not original authorship:
   attribution and distinguishing proposals from authority to act. The handbook
   redesign later replaced those paths and metadata without re-verifying provider behavior.
 
-These capabilities remain optional named sources. `handbook/skills.md` and the root
+These capabilities remain optional named sources. `handbook.md` and the root
 `skills-lock.json` own the default set; this register does not imply every
-registered skill is installed by default. Verification of instructions and
-syntax does not establish live provider behavior or visual quality of a future
-generated artifact.
+registered skill is installed by default.
 
 ## Third-party skills vendored on 2026-12-01
 

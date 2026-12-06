@@ -1,7 +1,6 @@
 ---
 title: "Run an agent conversation"
 summary: "Discovery, registry dispatch, new turns, and interrupted tasks have different success conditions."
-status: "Draft"
 ---
 
 A public card is discovery, not proof of authenticated invocation. Record the

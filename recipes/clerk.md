@@ -1,7 +1,6 @@
 ---
 title: "Configure Clerk and social sign-in"
 summary: "Provider setup and diagnostics for the per-client sign-in boundary."
-status: "Reference"
 ---
 
 Policy lives in [Client sign-in](../handbook/sign-in.md). This recipe preserves
@@ -41,16 +40,16 @@ with synthetic live/test keys and invalid inputs. It prints only type and host.
 
 1. Create the application, then **Create production instance** (clone dev — note
    SSO connections, integrations, and Paths do NOT copy and must be re-added).
-2. Set the instance domain to the client subdomain, e.g. `thp.thefocus.ai`.
+2. Set the instance domain to the client subdomain, e.g. `client-a.example.com`.
 3. Add the CNAME records from the Clerk **Domains** page. Standard set (hosts
-   shown relative to the `thefocus.ai` zone, for the `thp` subdomain):
+   shown relative to the DNS zone, for the `client-a` subdomain):
 
    ```text
-   clerk.thp              CNAME  frontend-api.clerk.services      # Frontend API
-   accounts.thp           CNAME  accounts.clerk.services          # Account Portal
-   clkmail.thp            CNAME  mail.<token>.clerk.services       # email
-   clk._domainkey.thp     CNAME  dkim1.<token>.clerk.services      # DKIM
-   clk2._domainkey.thp    CNAME  dkim2.<token>.clerk.services      # DKIM
+   clerk.client-a              CNAME  frontend-api.clerk.services      # Frontend API
+   accounts.client-a           CNAME  accounts.clerk.services          # Account Portal
+   clkmail.client-a            CNAME  mail.<token>.clerk.services       # email
+   clk._domainkey.client-a     CNAME  dkim1.<token>.clerk.services      # DKIM
+   clk2._domainkey.client-a    CNAME  dkim2.<token>.clerk.services      # DKIM
    ```
 
 4. **Cloudflare: set every Clerk record to "DNS only" (grey cloud).** A proxied
@@ -64,7 +63,7 @@ with synthetic live/test keys and invalid inputs. It prints only type and host.
    ```ts
    // middleware.ts (per project)
    import { clerkMiddleware } from "@clerk/nextjs/server";
-   export default clerkMiddleware({ authorizedParties: ["https://thp.thefocus.ai"] });
+   export default clerkMiddleware({ authorizedParties: ["https://client-a.example.com"] });
    ```
 
 8. Deploy certificates in the Dashboard (DNS can take up to 48h to propagate).
@@ -84,8 +83,8 @@ examples look like the following; these two clients' callbacks belong in
 different provider applications, not one shared registration:
 
 ```text
-https://clerk.thp.thefocus.ai/v1/oauth_callback        # THP OAuth app only
-https://clerk.habitats.thefocus.ai/v1/oauth_callback   # Habitats OAuth app only
+https://clerk.client-a.example.com/v1/oauth_callback     # Client A OAuth app only
+https://clerk.client-b.example.com/v1/oauth_callback     # Client B OAuth app only
 ```
 
 ### Per-client OAuth applications and credentials
@@ -101,10 +100,10 @@ branding, or the team administering their provider accounts.
   within one client's boundary; different branding is not a prerequisite.
 - Multiple redirect URIs can belong to one client's application: development,
   preview, and production can reuse that client's registration and credentials
-  where supported and appropriately scoped (`handbook/secrets.md`). Each callback and
+  where supported and appropriately scoped (`handbook.md`). Each callback and
   origin belongs to that client, never another client.
-- Store credentials in the client's project vault (`handbook/secrets.md`), and record
-  their owner and renewal date where they expire (`handbook/secrets.md`). Within-client
+- Store credentials in the client's project vault (`handbook.md`), and record
+  their owner and renewal date where they expire (`handbook.md`). Within-client
   reuse means coordinating rotation across that client's environments, not
   across the whole client fleet.
 
@@ -116,13 +115,13 @@ branding, or the team administering their provider accounts.
 2. In Google Cloud Console, select or create a project dedicated to this
    client. Configure its **OAuth consent screen / Google Auth Platform** with
    the client's app name and **External** audience. Set **Authorized domains**
-   for the client's URLs (`thefocus.ai` for the THP example); a shared parent
+   for the client's URLs (`example.com` for the Client A example); a shared parent
    domain is not a reason to share the OAuth application. **Publish to "In
    production"** before production use (`handbook/sign-in.md`), completing any Google
    verification required for the app's branding or scopes.
 3. **Credentials → OAuth client ID → Web application**:
    - Name the OAuth client for this client project.
-   - Authorized JavaScript origins: `https://thp.thefocus.ai`, plus the origins
+   - Authorized JavaScript origins: `https://client-a.example.com`, plus the origins
      used by this same client's other environments as needed.
    - Authorized redirect URIs: add the exact Clerk Redirect URIs collected for
      this client, not callbacks from other clients.

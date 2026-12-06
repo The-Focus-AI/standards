@@ -1,7 +1,6 @@
 ---
 title: "Authorize service calls"
 summary: "Choose a credential class and an authorization boundary before implementing the verifier."
-status: "Draft"
 ---
 
 Browser sessions, native Clerk machine JWTs, OAuth access tokens, and administrative
@@ -131,7 +130,7 @@ states. A cached token does not mean that the receiver accepted a request.
 
 | Transition | Trigger, guard, owner and effect | Failure or recovery |
 | --- | --- | --- |
-| Unprovisioned to configured | Approved operator provisions sender and receiver, delivers a scoped secret, and records issuer, audience, sender, permission, TTL and credential reference | Stop on missing resources or access. Administrative credentials do not substitute for application credentials. [Preview parity](secrets.md#match-production-behavior-in-previews) still applies. |
+| Unprovisioned to configured | Approved operator provisions sender and receiver, delivers a scoped secret, and records issuer, audience, sender, permission, TTL and credential reference | Stop on missing resources or access. Administrative credentials do not substitute for application credentials. [Preview isolation](../handbook.md#4-isolate-secrets-and-client-boundaries) still applies. |
 | Empty or near-expiry cache to minting | Workbench `bearerFor` requests a new token when none is usable or it is within 30 seconds of expiry | Mint errors stop dispatch, with no old-token fallback. Repair issuance before a new attempt. |
 | Minting to cached | Successful native mint returns `token` for the requested 300-second lifetime; Workbench caches it server-side by auth configuration | Changing the machine secret changes the cache key. Multiple processes have separate caches; a cached token still needs receiver verification. |
 | Presented to verified or denied | Specialist checks the declared token class, signature, issuer, audience, sender, time and permission before constructing the machine principal | Invalid credentials, JWKS failures and missing configuration fail closed. Missing permission denies access. Workbench implements no automatic unauthorized retry or switch to another credential class. |

@@ -230,7 +230,7 @@ test("hosts without the Skills extension list and read skills through fallback t
     // project's own paths (AGENTS.md, mise.toml, docs/testing.md) stay out.
     const [note] = skillMd.text.split("<skill-file");
     assert.match(note, /do not search the filesystem/);
-    for (const path of ["handbook/project-setup.md", "handbook/skills.md", "recipes/fnox.md", "recipes/ci.md"]) {
+    for (const path of ["handbook.md", "recipes/gcp.md", "recipes/fnox.md", "recipes/ci.md"]) {
       assert.ok(note.includes(`\n- ${path}\n`), path);
     }
     assert.ok(!/^- (AGENTS\.md|mise\.toml|docs\/testing\.md)$/m.test(note));
@@ -238,7 +238,7 @@ test("hosts without the Skills extension list and read skills through fallback t
 
     // A skill that names standards pages but no script is pointed at read_standard.
     const [workNote] = (await call("read_skill", { skill: "work-next-issue" })).text.split("<skill-file");
-    assert.match(workNote, /Read each one you need with read_standard\(\{ path \}\):\n- handbook\/work\.md\n/);
+    assert.match(workNote, /Read each one you need with read_standard\(\{ path \}\):\n- handbook\.md\n/);
     assert.ok(!workNote.includes("curl"));
 
     const reference = await call("read_skill", { skill: "focus-ai-brand", path: "references/checklist.md" });
@@ -285,7 +285,7 @@ test("read_standard serves the repository files skills reference, and nothing el
   };
   try {
     // Pages, scripts, templates, and root files; the read must be the file at this commit.
-    for (const path of ["handbook/project-setup.md", "scripts/sync-secrets.mjs", "templates/access-map.example.md", "./skills-lock.json"]) {
+    for (const path of ["handbook.md", "scripts/sync-secrets.mjs", "templates/access-map.example.md", "./skills-lock.json"]) {
       const file = await read(path);
       assert.ok(!file.isError, path);
       assert.ok(file.text.includes(await readFile(`${repoDir}/${path}`, "utf8")), path);
@@ -298,7 +298,7 @@ test("read_standard serves the repository files skills reference, and nothing el
     for (const path of [
       ".env.local",
       "handbook/../.env.local",
-      "../standards/handbook/work.md",
+      "../standards/handbook.md",
       "/etc/passwd",
       "server/package.json",
       "scripts/assets/fonts/courier-prime-latin-400-normal.woff2",
@@ -314,7 +314,7 @@ test("read_standard serves the repository files skills reference, and nothing el
 
   const rows = (await store.usage()).slice(before).filter((u) => u.method === "tools/call:read_standard");
   assert.equal(rows.length, 12);
-  assert.equal(rows[0].uri, "standards:handbook/project-setup.md");
+  assert.equal(rows[0].uri, "standards:handbook.md");
   assert.ok(rows.every((u) => !u.skill_load));
 });
 

@@ -1,12 +1,12 @@
 ---
 title: "Gaia runtime deployment record"
-summary: "The dated GCE and self-hosted-runner pattern, not a Cloud Run deployment default."
-status: "Evidence"
+summary: "Dated GCE and self-hosted-runner pattern for Docker-out-of-Docker agent runtimes."
 checked: "2026-07-25"
 ---
 
-This is a dated implementation record. Use [release guidance](../handbook/release.md)
-for current proposed gates and verify the deployed configuration before acting.
+Dated implementation record (checked `2026-07-25`). Use
+[the engineering handbook](../handbook.md#right-sized-ceremony-project-maturity) for
+current verification and maturity gates.
 
 Deployment pattern for the **habitats / Umwelten agent runtime plane**: a
 long-lived **GCE VM** running Docker, Gaia (orchestrator), and sibling habitat

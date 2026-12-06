@@ -1,0 +1,175 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { loadChangelog, loadMasterHandbook, loadReferenceDocs, loadSkillsCatalog } from "../lib/corpus.mjs";
+import { renderMarkdown } from "../lib/render.mjs";
+
+const master = loadMasterHandbook();
+const skillsCount = loadSkillsCatalog().length;
+const referenceDocs = loadReferenceDocs();
+const changelog = loadChangelog();
+const { html, headings } = await renderMarkdown(master.mainBody, "handbook.md");
+const h2Sections = headings.filter((h) => h.depth === 2);
+const mcpCommand = `claude mcp add --transport http focus-standards https://standards.thefocus.ai/mcp`;
+
+// Static dot-lattice geometry (progressive enhancement animates in BaseLayout)
+const latticeCircles = [];
+for (let r = 0; r < 5; r++) {
+  for (let c = 0; c < 25; c++) {
+    const bx = 22 + c * 23;
+    const by = 18 + r * 20;
+    const isVermilion = (r + c) % 9 === 0;
+    const isPetrol = !isVermilion && (r * 3 + c) % 5 === 0;
+    const fill = isVermilion
+      ? "var(--color-attention)"
+      : isPetrol
+        ? "var(--color-action)"
+        : "var(--color-line-strong)";
+    const rad = isVermilion || isPetrol ? 2.6 : 1.75;
+    latticeCircles.push({ bx, by, fill, rad });
+  }
+}
+---
+
+<BaseLayout
+  title="TheFocus.AI engineering handbook"
+  description="Principles, closed-loop feedback, maturity stages, and stack recipes for shipping agentic software at TheFocus.AI."
+  currentPath="/"
+  headings={headings}
+>
+  <div class="reading">
+    <div class="reading-main">
+      <div class="artwork-box" aria-hidden="true">
+        <svg id="ink-lattice" class="artwork-svg" viewBox="0 0 620 116" role="presentation">
+          {latticeCircles.map((d) => (
+            <circle
+              cx={d.bx}
+              cy={d.by}
+              r={d.rad}
+              data-bx={d.bx}
+              data-by={d.by}
+              fill={d.fill}
+            />
+          ))}
+        </svg>
+        <div class="artwork-meta">
+          <span>MASTER PLAYBOOK · {referenceDocs.length} RECIPES &amp; CONTRACTS · {skillsCount} SKILLS</span>
+          <span>STANDARDS.THEFOCUS.AI/MCP</span>
+        </div>
+      </div>
+
+      <p class="eyebrow">
+        TheFocus.AI · How we build <span class="path-tag">handbook.md</span>
+      </p>
+      <h1>TheFocus.AI <em>engineering</em> handbook</h1>
+      <p class="lede">
+        Principles, closed-loop feedback, right-sized maturity, and stack recipes for shipping software with coding agents — <span class="ink-mark">one playbook for engineers and agents</span>.
+      </p>
+
+      <div class="notice">
+        <span>Read directly on the web, attach over MCP, or fetch raw Markdown at <code>/handbook.md</code>.</span>
+        <span class="notice-links">
+          <a href="/handbook.md">handbook.md ↓</a> · <a href="/skills.html">{skillsCount} skills →</a> · <a href="https://github.com/The-Focus-AI/standards/blob/main/handbook.md">GitHub ↗</a>
+        </span>
+      </div>
+
+      <section class="prompt-box" aria-label="Connect your project">
+        <div class="tablist" role="tablist" aria-label="Connection method">
+          <button
+            type="button"
+            role="tab"
+            id="tab-mcp"
+            data-panel="panel-mcp"
+            aria-selected="true"
+            tabindex="0"
+          >
+            Attach MCP server
+          </button>
+          <button
+            type="button"
+            role="tab"
+            id="tab-prompt"
+            data-panel="panel-prompt"
+            aria-selected="false"
+            tabindex="-1"
+          >
+            Copy agent prompt
+          </button>
+        </div>
+
+        <div id="panel-mcp" role="tabpanel" aria-labelledby="tab-mcp">
+          <div class="tabpanel-inner">
+            <div class="prompt-head">
+              <div>
+                <p class="prompt-title">Attach the standards MCP server</p>
+                <p class="prompt-sub">
+                  Add <code>https://standards.thefocus.ai/mcp</code>, sign in with GitHub, and ask your agent to run <code>setup-project</code> or <code>work-next-issue</code>.
+                </p>
+              </div>
+              <span class="copy-wrap">
+                <button type="button" class="copy-button" command="--copy" commandfor="mcp-snippet">
+                  Copy command
+                </button>
+                <span class="copy-tip" role="status"></span>
+              </span>
+            </div>
+            <pre id="mcp-snippet">{mcpCommand}</pre>
+          </div>
+        </div>
+
+        <div id="panel-prompt" role="tabpanel" aria-labelledby="tab-prompt" hidden="until-found">
+          <div class="tabpanel-inner">
+            <div class="prompt-head">
+              <div>
+                <p class="prompt-title">Paste into any coding agent</p>
+                <p class="prompt-sub">
+                  When MCP is not attached, paste this prompt so your agent reads <code>https://standards.thefocus.ai/handbook.md</code> directly.
+                </p>
+              </div>
+              <span class="copy-wrap">
+                <button type="button" class="copy-button" command="--copy" commandfor="agent-prompt">
+                  Copy prompt
+                </button>
+                <span class="copy-tip" role="status"></span>
+              </span>
+            </div>
+            <pre id="agent-prompt" class="prompt-pre">{master.prompt}</pre>
+          </div>
+        </div>
+      </section>
+
+      <article class="prose" set:html={html} />
+    </div>
+
+    <aside class="toc" aria-label="Sections and recent updates">
+      {h2Sections.length > 0 && (
+        <div class="toc-block">
+          <h2>In this playbook</h2>
+          {h2Sections.map((h, i) => (
+            <a
+              href={`#${h.slug}`}
+              class={`sidenote${i === 0 ? " is-lit" : ""}`}
+              data-toc-link={i}
+            >
+              <span class="toc-num">§ 0{i + 1}</span>
+              <strong>{h.text}</strong>
+            </a>
+          ))}
+        </div>
+      )}
+
+      <div class="toc-block">
+        <h2>Recent updates</h2>
+        {changelog.entries.slice(0, 4).map((e) => (
+          <a href={`/changelog.html#${e.id}`} class="sidenote">
+            <span class="toc-date">{e.date}</span>
+            <strong>{e.title}</strong>
+            <span class="sidenote-summary">{e.summary}</span>
+          </a>
+        ))}
+        <a class="sidenote-more" href="/changelog.html">
+          All {changelog.entries.length} changelog entries →
+        </a>
+      </div>
+    </aside>
+  </div>
+</BaseLayout>

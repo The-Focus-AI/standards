@@ -1,11 +1,10 @@
 ---
 title: "Build an A2A server"
-summary: "A versioned reference layout, task store, and transport adapter, not a universal vendor stack."
-status: "Reference"
+summary: "A versioned reference layout, task store, and transport adapter."
 ---
 
-This recipe retains the SDK 1.3.0 implementation guidance checked on 2026-10-21.
-Use [Agent services](../handbook/agent-services.md) for the proposed defaults,
+This recipe covers the SDK 1.3.0 implementation layout checked on 2026-10-21.
+Use [Agent services](../handbook/agent-services.md) for adapter defaults,
 [Service access](../handbook/service-access.md) for authentication, and the
 [conversation lifecycle](../handbook/conversations.md) for runtime behavior.
 

@@ -1,17 +1,14 @@
 ---
 title: "Workbench, Specialist A, and Specialist B integration"
-summary: "Source-checked behavior and reported fixture results; genuine issuance and deployed acceptance remain separate."
-status: "Evidence"
+summary: "Source-checked behavior and fixture results across Workbench and external specialists."
 checked: "2026-11-07"
 ---
 
 ## Service profiles
 
 This record supports [service access](../handbook/service-access.md), checked against source on
-2026-11-07. It distinguishes inspected behavior, reported candidate tests and
-the owner's subsequent connection-policy decision.
-It does not provision accounts, grant access or certify a deployment. The
-earlier social-sign-in walkthrough retains its own verification dates.
+2026-11-07. It distinguishes inspected behavior, candidate fixture tests, and
+the selected connection-policy profile.
 
 The owner subsequently required that a human grant always pass through the
 Workbench connection so Specialist A, Specialist B and other specialists can identify and

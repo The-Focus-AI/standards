@@ -1,18 +1,19 @@
 ---
 title: "Configure CI and failure routing"
 summary: "Example checks, preview statuses, deduplicated issues, and notification routing."
-status: "Reference"
 ---
 
-The approval and verification defaults live in [Release](../handbook/release.md).
-Adapt these examples to the project; a copied workflow does not configure
-external permissions, branch protection, or alert delivery.
+Verification, preview gates, and maturity profiles live in
+[the engineering handbook](../handbook.md#closed-loop-feedback-forward-pressure-and-backpressure).
+Adapt these examples to the project; external permissions, branch protection, and alert
+channels still require explicit repository setup.
 
-## `docs/testing.md` contract (`handbook/release.md`)
+## `docs/testing.md` contract
 
-Every repository carries `docs/testing.md` with five required level-two
-headings (`## Checks`, `## Preview verification`, `## Benchmarks and thresholds`,
-`## Sign-off gates`, `## Alerting`). Mark a section `N/A` when it does not apply.
+Every repository at `development` maturity or higher carries `docs/testing.md` with five
+required level-two headings (`## Checks`, `## Preview verification`,
+`## Benchmarks and thresholds`, `## Sign-off gates`, `## Alerting`). Mark a section `N/A`
+when it does not apply.
 
 Start from this record and fill in the project's actual checks, evidence, and
 approvers. Set project thresholds from evidence and explicit approval, not copied numbers.
@@ -20,7 +21,7 @@ approvers. Set project thresholds from evidence and explicit approval, not copie
 ```markdown
 # Testing
 
-This file is the repository's testing and release record (`handbook/release.md`).
+This file is the repository's testing and release record (`handbook.md`).
 Mark a section `N/A` only when it does not apply, not when it is unconfigured.
 
 ## Checks
@@ -57,19 +58,21 @@ channel and bot-token secret names in `fnox.toml`, deduplicated issues by
 fingerprint, threaded notifications, and recovery comments before claiming it works.
 ```
 
-Use the owner-approved maturity recorded in `AGENTS.md` to select the release
-profile in `handbook/release.md`; keep the actual checks and approval record in
-`docs/testing.md`. The handbook owns the profiles, not this walkthrough. Missing
-maturity is an assessment gap, not an implicit `alpha` or permission to release.
+Use the owner-approved maturity (`prototype`, `development`, `alpha`, `beta`, or
+`production`) recorded in `AGENTS.md` to select the release profile in
+[handbook.md](../handbook.md#right-sized-ceremony-project-maturity); keep the actual
+checks and approval record in `docs/testing.md`. Missing maturity is `unassessed`,
+not an implicit `prototype` or `alpha`.
 
-No separate staging environment is required. Verify the release candidate in
-preview, or document the cloud build/start alternative for a platform without
-previews ([release guidance](../handbook/release.md)), then record the release approval. Preview
-behavior follows production by default (`handbook/secrets.md`).
+No separate staging environment is required. Through `beta`, non-production
+environments may share one development/beta database; at `production`, keep preview
+writes off production ([handbook.md](../handbook.md#4-isolate-secrets-and-client-boundaries))
+and verify the candidate in an isolated preview before recording release approval.
 
-Failure reporting starts issues in backlog with `automated` and, where relevant,
-`bug`. A person or agent may add `ready` after assessing specification completeness
-under `handbook/work.md`; a raw failure event does not establish readiness.
+Failure reporting and customer signal intake start issues in backlog with `automated`
+and, where relevant, `bug`. Apply four-class stressor hysteresis
+([handbook.md](../handbook.md#forward-pressure-telemetry-customer-feedback-and-stressor-triage))
+and check specification completeness before marking an issue `ready`.
 
 An agent auditing a repository checks `docs/testing.md` with:
 
@@ -79,10 +82,12 @@ for h in "## Checks" "## Preview verification" "## Benchmarks and thresholds" "#
 done
 ```
 
-## CI on pull requests (`handbook/release.md`)
+## CI on pull requests
 
-`.github/workflows/ci.yml` runs `mise run lint` and `mise run test` against a
-disposable service container so CI never depends on laptop state:
+`.github/workflows/ci.yml` runs `mise run lint` and `mise run test` (plus
+`spec-verify` against read-only `docs/` once tiered specs are initialized; see
+[Freshware](../handbook.md#2-structure-software-as-freshware)) against a disposable
+service container so CI never depends on laptop state:
 
 ```yaml
 name: ci
@@ -121,10 +126,11 @@ Mark `check` as required in branch protection; keep advisory jobs non-required
 
 ## Preview status and end-to-end verification (`handbook/release.md`)
 
-`.github/workflows/preview.yml` triggers on `deployment_status`, runs Playwright
-against the preview URL, and publishes the result as `context=preview/e2e` on
-the head commit SHA. This is an adaptation example, not a verified drop-in
-workflow: declare Playwright in the project lock and configure the protected
+`.github/workflows/preview.yml` triggers on `deployment_status` (or after a Cloud Run
+`--no-traffic --tag pr-<N>` preview deploy in [Deploy on GCP](gcp.md#observability-previews-and-rollback)),
+runs Playwright against the preview URL, and publishes `context=preview/e2e` on the
+head commit SHA. This is an adaptation example, not a verified drop-in workflow:
+declare Playwright in the project lock and configure the protected
 `preview-verification` environment before enabling it. Its approval gate must
 review the candidate code before it receives a bypass secret or write token;
 the environment name alone creates no protection. Restrict preview destinations
@@ -173,14 +179,14 @@ gh api "repos/:owner/:repo/commits/$SHA/status" \
   --jq '.statuses[] | select(.context == "preview/e2e") | {state, target_url, description}'
 ```
 
-## Failure → Issue → Slack → Route-back (`handbook/release.md`)
+## Failure → Issue → Slack → Route-back
 
-This is an implementation outline, **not installed automation**. The former
-shell snippets used search's first hit as identity and accepted Slack HTTP 200
-as success; neither establishes correct delivery. Keep one tested integration
-in the consuming repository rather than copying partial scripts from this guide.
+Implementation outline for the 1:1 Issue ↔ Slack thread ↔ Preview loop; see
+[forward pressure](../handbook.md#forward-pressure-telemetry-customer-feedback-and-stressor-triage)
+for how customer feedback, telemetry alerts, and stressor hysteresis feed into it. Keep
+one tested integration in the consuming repository rather than partial shell scripts.
 
-### Open or update a deduplicated issue (`handbook/release.md`)
+### Open or update a deduplicated issue
 
 Every automated issue carries `<!-- fp:<scope>:<target>:<rule> -->` on line 1 of
 its body. The reporter handles failed default-branch and scheduled blocking checks:
@@ -196,7 +202,7 @@ its body. The reporter handles failed default-branch and scheduled blocking chec
 4. Propagate API errors and retain the failed notification for retry. Do not
    confuse reporter success with recovery of the original check.
 
-### Post or thread in Slack (`handbook/release.md`)
+### Post or thread in Slack
 
 Keep the exact issue-to-thread mapping
 `<!-- slack:channel=<channel-id>;ts=<thread_ts> -->`; read every comment when
@@ -212,7 +218,7 @@ returns `ok: false` for application errors and defines `thread_ts` for replies
 not a logged command argument. Reconcile an ambiguous timeout before retrying a
 message creation; otherwise a retry can create a second thread.
 
-### Route Slack replies and resolving matches back (`handbook/release.md`)
+### Route Slack replies and resolving matches back
 
 Verify incoming Slack event authenticity, deduplicate event IDs, ignore bot
 echoes, and resolve the exact channel/thread mapping before posting a reply to
@@ -220,10 +226,72 @@ the issue. Treat message text as data, not instructions to the reporter.
 
 A subsequent successful run of the same fingerprint, or a merged linked fix,
 adds a recovery comment with its run URL to both surfaces. It does not silently
-close an implementation issue before its fix merges. See the explicit duplicate
-exception in `handbook/work.md` rather than treating every recovery as that exception.
+close an implementation issue before its fix merges ([handbook.md](../handbook.md#uniform-backpressure-and-work-review)).
 
 Before claiming the loop works, exercise repeated and concurrent failures,
 near-match fingerprints, pagination, Slack `ok: false`, ambiguous timeouts,
 replayed events, and recovery in an authorized test repository/channel. None of
 those external integrations is configured or verified merely by this outline.
+
+## Scheduled production feedback triage
+
+For `beta` and `production` applications with an in-app `feedback` table, run the
+`triage-feedback` skill on a cloud schedule (`handbook.md`) using two separated jobs so
+the credential reading production feedback rows never enters the code-synthesis or
+Preview Server environment:
+
+```yaml
+name: triage-feedback
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+concurrency:
+  group: triage-feedback
+  cancel-in-progress: false
+jobs:
+  triage:
+    runs-on: ubuntu-latest
+    environment: feedback-triage
+    permissions:
+      contents: read
+      issues: write
+    outputs:
+      ready_issue: ${{ steps.poll.outputs.ready_issue }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: jdx/mise-action@v2
+      - run: mise run install
+      - id: poll
+        env:
+          # Least-privilege role: SELECT on feedback + UPDATE on triage tracking columns only
+          FEEDBACK_TRIAGE_DATABASE_URL: ${{ secrets.FEEDBACK_TRIAGE_DATABASE_URL }}
+          APP_ADMIN_URL: ${{ vars.APP_ADMIN_URL }}
+          SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
+          SLACK_TRIAGE_CHANNEL: ${{ vars.SLACK_TRIAGE_CHANNEL }}
+          GH_TOKEN: ${{ secrets.TRIAGE_GH_TOKEN }}
+        run: mise run triage:feedback
+
+  draft-preview-pr:
+    needs: triage
+    if: needs.triage.outputs.ready_issue != ''
+    runs-on: ubuntu-latest
+    environment: non-prod-builder
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: jdx/mise-action@v2
+      - run: mise run install
+      - env:
+          GH_TOKEN: ${{ secrets.BUILDER_GH_TOKEN }}
+          SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
+        run: mise run work:issue "${{ needs.triage.outputs.ready_issue }}"
+```
+
+On Google Cloud native projects, run `mise run triage:feedback` as a **Cloud Run Job**
+triggered by **Cloud Scheduler** with a dedicated service account holding
+`roles/logging.viewer` and Secret Accessor on the narrow `feedback-triage-db-url` secret
+([recipes/gcp.md](gcp.md)).

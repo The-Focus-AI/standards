@@ -1,7 +1,6 @@
 ---
 title: "Generate the agent Dockerfile"
 summary: "The repository-owned input to the optional image generator."
-status: "Reference"
 ---
 
 Produce a `Dockerfile` that packages this standards repo into a containerized

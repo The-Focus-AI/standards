@@ -37,7 +37,7 @@ const SITE = "https://standards.thefocus.ai";
  * docs/testing.md usually mean the caller's own project.
  */
 export function referencedStandards(body, allServed, readServed) {
-  const served = allServed.filter((p) => /^(handbook|recipes|evidence|templates|scripts)\//.test(p));
+  const served = allServed.filter((p) => p === "handbook.md" || /^(handbook|recipes|evidence|templates|scripts)\//.test(p));
   const found = new Set();
   const scan = (text) => {
     for (let token of text.split(/[^\w./-]+/)) {
@@ -175,11 +175,11 @@ export function registerSkillTools(server, catalog, skillsDir, standardsDir, ref
     {
       title: "Read a TheFocus.AI standards file",
       description:
-        "Read a file of The-Focus-AI/standards that a skill references by repository path: handbook/, recipes/, " +
+        "Read a file of The-Focus-AI/standards that a skill references by repository path: handbook.md, handbook/, recipes/, " +
         "evidence/, templates/, scripts/, docs/, or AGENTS.md, DESIGN.md, mise.toml, skills-lock.json, and similar " +
         "root files. Serves the same commit as the skills.",
       inputSchema: z.object({
-        path: z.string().describe("Repository-relative path, such as handbook/project-setup.md"),
+        path: z.string().describe("Repository-relative path, such as handbook.md or recipes/gcp.md"),
       }),
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
@@ -188,8 +188,8 @@ export function registerSkillTools(server, catalog, skillsDir, standardsDir, ref
       const body = path && (await readFile(join(standardsDir, path), "utf8").catch(() => null));
       if (body == null) {
         return text(
-          `"${args.path}" is not a file of The-Focus-AI/standards that this server serves. It serves text files under ` +
-            `handbook/, recipes/, evidence/, templates/, scripts/, docs/, and .github/workflows/, plus AGENTS.md, ` +
+          `"${args.path}" is not a file of The-Focus-AI/standards that this server serves. It serves handbook.md and text files ` +
+            `under handbook/, recipes/, evidence/, templates/, scripts/, docs/, and .github/workflows/, plus AGENTS.md, ` +
             `README.md, DESIGN.md, CHANGELOG.md, mise.toml, fnox.toml, skills-lock.json, .pi/settings.json, and ` +
             `skills/VENDORED.md. A path such as package.json refers to the project you are working on.`,
           true,
@@ -227,7 +227,7 @@ export function registerSkillTools(server, catalog, skillsDir, standardsDir, ref
       if (sources.some(([, source]) => !source)) {
         return text(
           `This server does not know which commit it serves, so it cannot give a pinned install command. ` +
-            `Follow handbook/skills.md (read_standard) to install ${args.skill} from a reviewed full commit SHA.`,
+            `Follow handbook.md (read_standard) to install ${args.skill} from a reviewed full commit SHA.`,
           true,
         );
       }
@@ -241,7 +241,7 @@ export function registerSkillTools(server, catalog, skillsDir, standardsDir, ref
       const adds = [...groups].map(
         ([url, skills]) => `add ${url} ${skills.map((n) => `--skill ${n}`).join(" ")} --agent ${agent} -y`,
       );
-      // mise first: the project pins the skills CLI like every other tool (handbook/development.md).
+      // mise first: the project pins the skills CLI like every other tool (handbook.md).
       const [cli, version] = SKILLS_CLI.split("@");
       return text(
         `Run in the project root, with mise (install it with "curl https://mise.run | sh" if "command -v mise" finds nothing):\n\n` +
