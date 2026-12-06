@@ -133,7 +133,7 @@ export function loadChangelog() {
         .trim() || "";
     const firstPara = rawPara.length > 165 ? `${rawPara.slice(0, 162).replace(/\s+\S*$/, "")}…` : rawPara;
     const pubDate = date ? new Date(`${date}T00:00:00Z`).toUTCString() : "";
-    return { date, title, id, content, summary: firstPara, pubDate };
+    return { date, title, id, content, summary: firstPara, feedSummary: rawPara, pubDate };
   });
   return {
     title: data.title || "Changelog",

@@ -138,8 +138,11 @@ test("Astro build emits clean master index, MCP and prompt quickstart, reference
   assert.ok(existsSync(join(OUT, "fonts/courier-prime-latin-400-normal.woff2")));
   assert.ok(existsSync(join(OUT, "fonts/OFL.txt")));
 
-  // RSS feed
+  // RSS feed + native XML CSS browser stylesheet (no deprecated XSLT)
+  assert.ok(existsSync(join(OUT, "feed.css")));
+  assert.ok(existsSync(join(OUT, "feed-client.js")));
   const feed = readFileSync(join(OUT, "feed.xml"), "utf8");
+  assert.match(feed, /<\?xml-stylesheet type="text\/css" href="\/feed\.css"\?>/);
   assert.match(feed, /<rss version="2\.0"/);
   assert.match(feed, /<item>/);
 });

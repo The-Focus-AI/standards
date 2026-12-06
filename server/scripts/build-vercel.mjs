@@ -77,7 +77,15 @@ await writeFile(
   JSON.stringify(
     {
       version: 3,
-      routes: [...SERVER_ROUTES.map((src) => ({ src, dest: "/_skills-server" })), { handle: "filesystem" }],
+      routes: [
+        ...SERVER_ROUTES.map((src) => ({ src, dest: "/_skills-server" })),
+        {
+          src: "^/feed\\.xml$",
+          headers: { "Content-Type": "application/xml; charset=utf-8" },
+          continue: true,
+        },
+        { handle: "filesystem" },
+      ],
     },
     null,
     2,
