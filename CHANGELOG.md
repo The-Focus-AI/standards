@@ -8,6 +8,22 @@ Subscribe via [the RSS feed](https://standards.thefocus.ai/feed.xml) to consume 
 entries in Focus.AI Labs or any feed reader. Formatting, typo, and lint-only commits
 are omitted.
 
+## 2026-12-07 — Fix MCP OAuth RFC 9728 resource URL, add CIMD, and publish llms.txt
+
+Aligned `standards.thefocus.ai/mcp` OAuth 2.1 discovery with strict MCP clients (including
+Antigravity): `/.well-known/oauth-protected-resource` and
+`/.well-known/oauth-protected-resource/mcp` now return
+`"resource": "https://standards.thefocus.ai/mcp"` matching the MCP endpoint URL (RFC 9728
+§3.3), `/.well-known/oauth-authorization-server` supports **Client ID Metadata Documents**
+(`"client_id_metadata_document_supported": true`) alongside Dynamic Client Registration,
+and `/oauth/authorize` accepts ephemeral loopback ports per RFC 8252 §7.3. Published
+`/llms.txt` and added an unauthenticated HTTPS fallback hint on `401 /mcp` pointing agents
+to `/handbook.md` when OAuth has not been completed yet.
+
+- [Master engineering handbook](handbook.md)
+- [Authorize service calls](handbook/service-access.md)
+- [Isolate client sign-in](handbook/sign-in.md)
+
 ## 2026-12-07 — Add artifacts.thefocus.ai publishing recipe and default skill
 
 Added [recipes/artifacts.md](recipes/artifacts.md) and linked it from

@@ -57,6 +57,25 @@ let serverUrl;
 let store;
 let server;
 
+const CIMD_DOCS = new Map([
+  [
+    "https://antigravity.example.test/oauth/client-metadata.json",
+    {
+      client_id: "https://antigravity.example.test/oauth/client-metadata.json",
+      client_name: "Antigravity CIMD Host",
+      redirect_uris: ["http://127.0.0.1/callback", "http://localhost/callback"],
+      token_endpoint_auth_method: "none",
+    },
+  ],
+  [
+    "https://spoof.example.test/oauth/client-metadata.json",
+    {
+      client_id: "https://other.example.test/oauth/client-metadata.json",
+      redirect_uris: ["http://127.0.0.1/callback"],
+    },
+  ],
+]);
+
 before(async () => {
   githubUrl = await listen(github);
   store = new MemoryUsageStore();
@@ -66,6 +85,11 @@ before(async () => {
     ref: REF,
     store,
     github: { clientId: "test-client", clientSecret: "test-secret", webBase: githubUrl, apiBase: githubUrl },
+    cimdFetch: async (url) => {
+      const doc = CIMD_DOCS.get(String(url));
+      if (!doc) return new Response("not found", { status: 404 });
+      return new Response(JSON.stringify(doc), { status: 200, headers: { "content-type": "application/json" } });
+    },
   });
   server = createServer((req, res) => void handler(req, res));
   serverUrl = await listen(server);
@@ -144,14 +168,103 @@ test("server paths are only the MCP and OAuth surface", () => {
   }
 });
 
-test("unauthenticated /mcp answers 401 and points at the protected-resource metadata", async () => {
+test("unauthenticated /mcp answers 401, matches /mcp protected-resource URL (RFC 9728), and advertises CIMD", async () => {
   const res = await fetch(`${serverUrl}/mcp`, { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
   assert.equal(res.status, 401);
-  assert.match(res.headers.get("www-authenticate"), /resource_metadata=".*\/\.well-known\/oauth-protected-resource"/);
-  const meta = await (await fetch(`${serverUrl}/.well-known/oauth-protected-resource/mcp`)).json();
-  // mcp-serve names the whole origin as the protected resource.
-  assert.equal(meta.resource, serverUrl);
-  assert.deepEqual(meta.authorization_servers, [serverUrl]);
+  assert.match(res.headers.get("www-authenticate"), /resource_metadata=".*\/\.well-known\/oauth-protected-resource\/mcp"/);
+  assert.match(res.headers.get("access-control-expose-headers") ?? "", /WWW-Authenticate/);
+  const body = await res.json();
+  assert.equal(body.error, "unauthorized");
+  assert.match(body.error_description, /\/handbook\.md/);
+  assert.match(body.error_description, /\/llms\.txt/);
+
+  // Both root and path-suffixed RFC 9728 endpoints report the exact /mcp resource URL.
+  for (const suffix of ["", "/mcp"]) {
+    const meta = await (await fetch(`${serverUrl}/.well-known/oauth-protected-resource${suffix}`)).json();
+    assert.equal(meta.resource, `${serverUrl}/mcp`);
+    assert.deepEqual(meta.authorization_servers, [serverUrl]);
+    assert.equal(meta.resource_documentation, `${serverUrl}/llms.txt`);
+  }
+
+  const asMeta = await (await fetch(`${serverUrl}/.well-known/oauth-authorization-server`)).json();
+  assert.equal(asMeta.issuer, serverUrl);
+  assert.equal(asMeta.client_id_metadata_document_supported, true);
+  assert.equal(asMeta.registration_endpoint, `${serverUrl}/oauth/register`);
+});
+
+test("CIMD client signs in without DCR using an ephemeral loopback port (RFC 8252) and rejects spoofing/SSRF", async () => {
+  const cimdClientId = "https://antigravity.example.test/oauth/client-metadata.json";
+  // Registered in CIMD without a port (`http://127.0.0.1/callback`); requested with ephemeral port 53682.
+  const redirectUri = "http://127.0.0.1:53682/callback";
+  const verifier = randomBytes(32).toString("base64url");
+  const challenge = createHash("sha256").update(verifier).digest("base64url");
+
+  // Negative checks first: spoofed client_id, private-IP SSRF CIMD host, unregistered path, bad resource, and insecure DCR HTTP.
+  const makeAuthUrl = (overrides) => {
+    const u = new URL(`${serverUrl}/oauth/authorize`);
+    for (const [k, v] of Object.entries({
+      client_id: cimdClientId,
+      redirect_uri: redirectUri,
+      response_type: "code",
+      code_challenge: challenge,
+      code_challenge_method: "S256",
+      state: "cimd-state",
+      resource: `${serverUrl}/mcp`,
+      ...overrides,
+    })) u.searchParams.set(k, v);
+    return u.toString();
+  };
+
+  assert.equal((await fetch(makeAuthUrl({ client_id: "https://spoof.example.test/oauth/client-metadata.json" }), { redirect: "manual" })).status, 400);
+  assert.equal((await fetch(makeAuthUrl({ client_id: "https://127.0.0.1/oauth/client-metadata.json" }), { redirect: "manual" })).status, 400);
+  assert.equal((await fetch(makeAuthUrl({ redirect_uri: "http://127.0.0.1:53682/wrong-path" }), { redirect: "manual" })).status, 400);
+
+  const wrongResource = await fetch(makeAuthUrl({ resource: "https://other.example/mcp" }), { redirect: "manual" });
+  assert.equal(wrongResource.status, 302);
+  assert.equal(new URL(wrongResource.headers.get("location")).searchParams.get("error"), "invalid_target");
+
+  const badDcr = await fetch(`${serverUrl}/oauth/register`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ client_name: "bad", redirect_uris: ["http://evil.example.com/callback"] }),
+  });
+  assert.equal(badDcr.status, 400);
+
+  // Positive CIMD flow end-to-end (no /oauth/register call):
+  let next = makeAuthUrl({});
+  while (!next.startsWith(redirectUri)) {
+    const res = await fetch(next, { redirect: "manual" });
+    assert.equal(res.status, 302, `${next} answered ${res.status}`);
+    next = new URL(res.headers.get("location"), next).toString();
+  }
+  const back = new URL(next);
+  assert.equal(back.searchParams.get("state"), "cimd-state");
+
+  const tokenRes = await fetch(`${serverUrl}/oauth/token`, {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      grant_type: "authorization_code",
+      code: back.searchParams.get("code"),
+      redirect_uri: redirectUri,
+      client_id: cimdClientId,
+      code_verifier: verifier,
+    }),
+  });
+  assert.equal(tokenRes.status, 200);
+  const tokens = await tokenRes.json();
+
+  const beforeUsage = (await store.usage()).length;
+  const client = await connect(tokens.access_token);
+  try {
+    const res = await client.callTool({ name: "list_skills", arguments: {} });
+    assert.ok(!res.isError);
+  } finally {
+    await client.close();
+  }
+  const cimdRows = (await store.usage()).slice(beforeUsage);
+  assert.ok(cimdRows.length > 0);
+  assert.ok(cimdRows.every((r) => r.oauth_client_id === cimdClientId));
 });
 
 test("a signed-in host lists every owned skill, reads one verified, and is recorded", async () => {
