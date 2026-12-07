@@ -129,6 +129,15 @@ rotation procedures with an example access map.
 - [Give and remove access](handbook/access.md)
 - [Example access map](templates/access-map.example.md)
 
+## 2026-11-17 — Client groups may create and edit vault items
+
+Changed the developer role in a project vault from view and copy to view, copy,
+create, and edit, so the people working on a project can add and rotate its
+development values with their own sign-in. Archive and delete stay with the
+project owner, and the project's service account stays read-only.
+
+- [Give and remove access](handbook/access.md)
+
 ## 2026-11-15 — Workbench A2A and MCP Apps integration state machines
 
 Documented the nine integration lifecycles across service auth, human delegation grants,
