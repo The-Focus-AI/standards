@@ -219,7 +219,7 @@ test("hosts without the Skills extension list and read skills through fallback t
     assert.match(list.text, /^- focus-ai-brand: /m);
     assert.match(
       list.text,
-      /Default set for a project: domain-modeling, grill-with-docs, grilling, modern-web-guidance, setup-project, spec-distill, spec-verify, work-next-issue\./,
+      /Default set for a project: artifacts, domain-modeling, grill-with-docs, grilling, modern-web-guidance, setup-project, spec-distill, spec-verify, work-next-issue\./,
     );
     assert.match(list.text, /^- focus-ai-brand: .*\(\d+ files\)$/m);
 
@@ -351,6 +351,7 @@ test("install_skill returns pinned skills CLI commands for one skill or the defa
     assert.deepEqual(
       defaults.text.split("\n").filter((line) => line.startsWith("mise exec ")),
       [
+        add(`https://github.com/The-Focus-AI/artifacts.thefocus.ai/tree/${lock.artifacts.ref}/skills`, "artifacts"),
         add(`https://github.com/The-Focus-AI/standards/tree/${REF}/skills`, "domain-modeling", "grill-with-docs", "grilling", "setup-project", "work-next-issue"),
         add(`https://github.com/GoogleChrome/modern-web-guidance/tree/${lock["modern-web-guidance"].ref}/skills`, "modern-web-guidance"),
         add(`https://github.com/The-Focus-AI/session-spec-verify/tree/${lock["spec-verify"].ref}/skills`, "spec-distill", "spec-verify"),

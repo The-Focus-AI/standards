@@ -1,6 +1,13 @@
 {
   "version": 1,
   "skills": {
+    "artifacts": {
+      "source": "The-Focus-AI/artifacts.thefocus.ai",
+      "ref": "8f52dcdf70587887499f9f47e5912670c533153f",
+      "sourceType": "github",
+      "skillPath": "skills/artifacts/SKILL.md",
+      "computedHash": "01c24d96e7c53a41976d31635417a0581c112640837b2eaf6b63e028f43dbdfa"
+    },
     "domain-modeling": {
       "source": "The-Focus-AI/standards",
       "ref": "f1183ad6d1b1c23037e604e12461462e65e9bfe5",

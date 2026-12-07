@@ -9,8 +9,8 @@ changes when asked.
 
 - Master engineering playbook (cloud `devenv`, Freshware, feedback loops, five-stage
   maturity, stack embodiments, secrets, skills): `handbook.md`.
-- Platform procedures: `recipes/vercel.md`, `recipes/gcp.md`, `recipes/fnox.md`,
-  `recipes/clerk.md`, `recipes/ci.md`, `recipes/a2a-server.md`,
+- Platform procedures: `recipes/artifacts.md`, `recipes/vercel.md`, `recipes/gcp.md`,
+  `recipes/fnox.md`, `recipes/clerk.md`, `recipes/ci.md`, `recipes/a2a-server.md`,
   `recipes/generate-dockerfile.md`, `recipes/macos-menubar-app.md`.
 - Specialized access and agent-integration contracts: `handbook/access.md`,
   `handbook/sign-in.md`, `handbook/service-access.md`, `handbook/agent-services.md`,

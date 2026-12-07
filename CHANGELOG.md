@@ -8,6 +8,23 @@ Subscribe via [the RSS feed](https://standards.thefocus.ai/feed.xml) to consume 
 entries in Focus.AI Labs or any feed reader. Formatting, typo, and lint-only commits
 are omitted.
 
+## 2026-12-07 — Add artifacts.thefocus.ai publishing recipe and default skill
+
+Added [recipes/artifacts.md](recipes/artifacts.md) and linked it from
+[handbook.md](handbook.md) to standardize publishing shareable HTML reports, prototypes,
+static bundles (`/a/{id}`), wildcard-root PWAs (`{id}.artifacts.thefocus.ai`), and
+collaborative Markdown Living Docs (`/d/{id}` and `/r/{id}`) through
+`artifacts.thefocus.ai` (`@the-focus-ai/artifacts` CLI or remote OAuth 2.1 MCP at
+`https://artifacts.thefocus.ai/mcp`), including unlisted-URL and out-of-band `--password`
+safety rules. Added the official `artifacts` skill from
+[`The-Focus-AI/artifacts.thefocus.ai`](https://github.com/The-Focus-AI/artifacts.thefocus.ai)
+(pinned at `8f52dcdf70587887499f9f47e5912670c533153f`, v1.5.0) to
+[skills-lock.json](skills-lock.json) so `install_skill({ skill: "defaults" })` installs it.
+
+- [Publish shareable artifacts and Living Docs](recipes/artifacts.md)
+- [Master engineering handbook](handbook.md)
+- [Agent skills catalog](skills.html)
+
 ## 2026-12-05 — Unify into one master handbook.md on Astro with Freshware, feedback triage, and maturity
 
 Consolidated the fragmented handbook pages into one agent-first master document
