@@ -60,10 +60,13 @@ GitHub Actions) from committed configuration:
   a cloud VM injects authenticated credential-proxy CLIs (such as `/opt/antigravity/bin/gh`
   swapping stand-in tokens on egress), keep that directory ahead of `mise` shims on `PATH`
   and never print or copy proxy token files.
-- **Use workspace preview portals:** Bind dev servers inside the container (`0.0.0.0:$PORT`
-  behind the workspace's authenticated portal) or emit self-contained HTML preview
-  artifacts. Never instruct a remote reviewer to open `localhost`. Record genuine hardware
-  exceptions (such as [macOS menu bar apps](recipes/macos-menubar-app.md)) in `AGENTS.md`.
+- **Use workspace preview portals and `artifacts.thefocus.ai`:** Bind dev servers inside
+  the container (`0.0.0.0:$PORT` behind the workspace's authenticated portal), emit
+  self-contained HTML preview artifacts, or publish shareable HTML reports, `prototype`
+  bundles, PWAs, and collaborative Living Docs to unlisted URLs on
+  [`artifacts.thefocus.ai`](recipes/artifacts.md). Never instruct a remote reviewer to open
+  `localhost`. Record genuine hardware exceptions (such as
+  [macOS menu bar apps](recipes/macos-menubar-app.md)) in `AGENTS.md`.
 
 ### 2. Structure software as Freshware
 
@@ -134,12 +137,13 @@ lock pin to an unpublished local commit.
 | --- | --- | --- |
 | `setup-project` | Inspect, audit, and scaffold `mise`, secrets, skills, `docs/`, and CI | [`The-Focus-AI/standards`](https://github.com/The-Focus-AI/standards) |
 | `work-next-issue` | Claim the top ready issue, cut `<issue>-<slug>`, and open a reviewable PR | [`The-Focus-AI/standards`](https://github.com/The-Focus-AI/standards) |
+| `artifacts` | Publish HTML reports, prototypes, PWAs, and Living Docs to `artifacts.thefocus.ai` | [`The-Focus-AI/artifacts.thefocus.ai`](https://github.com/The-Focus-AI/artifacts.thefocus.ai) |
 | `triage-feedback` | Scheduled cloud loop: prod `feedback` table to Issue, Slack thread, and Preview PR | [`The-Focus-AI/standards`](https://github.com/The-Focus-AI/standards) *(install on `beta`+ apps)* |
 | `spec-distill` & `spec-verify` | Distill and verify tiered `docs/` specs and Golden Pin oracles | [`The-Focus-AI/session-spec-verify`](https://github.com/The-Focus-AI/session-spec-verify) |
 | `grill-with-docs`, `grilling`, `domain-modeling` | Stress-test plans and build `docs/INDEX.md` + ADRs upfront | [`mattpocock/skills`](https://github.com/mattpocock/skills) |
 | `modern-web-guidance` | Current Baseline HTML, CSS, and client-side web API patterns | [`GoogleChrome/modern-web-guidance`](https://github.com/GoogleChrome/modern-web-guidance) |
 
-Browse all 107 skills with upstream links at [/skills.html](skills.html) and provenance in
+Browse all 108 skills with upstream links at [/skills.html](skills.html) and provenance in
 [skills/VENDORED.md](skills/VENDORED.md).
 
 ### 4. Isolate secrets and client boundaries
@@ -273,9 +277,13 @@ your deployment boundary:
 | Vercel + SaaS | [Vercel](recipes/vercel.md) automatic PR Previews | Neon Postgres (`dev`/`beta` shared; prod isolated + PR branches) + [Clerk](recipes/clerk.md) | Company 1Password + [fnox](recipes/fnox.md) to Vercel env; Sentry + PostHog + `@umwelten/evaluation` |
 | Google Cloud native | [Cloud Run](recipes/gcp.md) with `--no-traffic --tag pr-<N>` preview URLs & 1-step traffic rollback | Cloud SQL / AlloyDB (`dev`/`beta` shared; prod isolated) + Identity Platform or Clerk | Native **GCP Secret Manager** via IAM/WIF (Pattern C in [recipes/gcp.md](recipes/gcp.md#secrets-on-cloud-run)); Cloud Logging, Error Reporting & Trace (`roles/logging.viewer` SA) |
 | `umwelten` Habitat / TS service | [`@umwelten/habitat`](https://github.com/The-Focus-AI/umwelten) (`serveHabitat`, Cloud Run, or [Gaia VM](evidence/gaia-runtime.md)) | `habitat.sqlite` (`pi-durable`) or Postgres + A2A 1.0 / OAuth 2.1 MCP ([handbook/agent-services.md](handbook/agent-services.md)) | Cloud secret store or `fnox`; `@umwelten/sessions`, `@umwelten/evaluation`, Beat Lens, and OTel |
+| Shareable artifacts & Living Docs | [`artifacts.thefocus.ai`](recipes/artifacts.md) (`/a/{id}`, `{id}.artifacts.thefocus.ai` `--pwa`, `/d/{id}` + `/r/{id}` Living Docs) | Unlisted capability links (optional `--password`, never private data); verified `@thefocus.ai` Publishers | `THEFOCUS_ARTIFACTS_TOKEN` in company 1Password / cloud secrets, or OAuth 2.1 MCP (`https://artifacts.thefocus.ai/mcp`) |
 
 ### Platform recipes (`recipes/`)
 
+- [Publish shareable artifacts and Living Docs](recipes/artifacts.md): unlisted HTML/bundle
+  publications (`/a/{id}`), wildcard-root PWAs (`--pwa`), out-of-band `--password` rules,
+  and collaborative Markdown Living Docs (`/d/{id}` & `/r/{id}`) via CLI or remote MCP.
 - [Deploy on Vercel](recipes/vercel.md): explicit project binding, secret sync, and preview
   verification.
 - [Deploy on GCP](recipes/gcp.md): named `gcloud` configs, Cloud Run, Pattern C native Secret

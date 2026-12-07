@@ -111,6 +111,9 @@ test("Astro build emits clean master index, MCP and prompt quickstart, reference
 
   // Raw master handbook.md and reference .md files are published beside HTML
   assert.equal(readFileSync(join(OUT, "handbook.md"), "utf8"), readFileSync(join(ROOT, "handbook.md"), "utf8"));
+  assert.match(indexHtml, /artifacts\.thefocus\.ai/);
+  assert.ok(existsSync(join(OUT, "recipes/artifacts.html")));
+  assert.ok(existsSync(join(OUT, "recipes/artifacts.md")));
   assert.ok(existsSync(join(OUT, "recipes/gcp.html")));
   assert.ok(existsSync(join(OUT, "recipes/gcp.md")));
   assert.ok(existsSync(join(OUT, "handbook/agent-services.html")));
@@ -121,6 +124,7 @@ test("Astro build emits clean master index, MCP and prompt quickstart, reference
   const skillsHtml = readFileSync(join(OUT, "skills.html"), "utf8");
   assert.match(skillsHtml, /Minimum recommended skill set/);
   assert.match(skillsHtml, /triage-feedback/);
+  assert.match(skillsHtml, /https:\/\/github\.com\/The-Focus-AI\/artifacts\.thefocus\.ai\/tree\/8f52dcd/);
   assert.match(skillsHtml, /https:\/\/github\.com\/mattpocock\/skills\/tree\/a496f55/);
   assert.match(skillsHtml, /https:\/\/github\.com\/cursor\/plugins\/tree\/4dd1d05/);
   assert.match(skillsHtml, /https:\/\/github\.com\/The-Focus-AI\/session-spec-verify\/tree\//);
