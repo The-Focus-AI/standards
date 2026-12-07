@@ -51,6 +51,10 @@ export class MemoryUsageStore extends MemoryStore {
   #usage = [];
   #clientInfo = new Map();
 
+  async upsertClient(clientId, clientName, redirectUris) {
+    await super.createClient(clientId, clientName, redirectUris);
+  }
+
   async upsertUpstreamTokens(userId, tokens) {
     await super.upsertUpstreamTokens(userId, tokens);
     const profile = profileOf(tokens);
@@ -112,6 +116,16 @@ export class NeonUsageStore extends NeonStore {
     await this.sql`CREATE INDEX IF NOT EXISTS skill_usage_client ON skill_usage (oauth_client_id, id)`;
     await this.sql`CREATE INDEX IF NOT EXISTS skill_usage_user_at ON skill_usage (github_id, at)`;
     await this.sql`CREATE INDEX IF NOT EXISTS skill_usage_loads ON skill_usage (uri, at) WHERE skill_load`;
+  }
+
+  async upsertClient(clientId, clientName, redirectUris) {
+    await this.sql`
+      INSERT INTO oauth_clients (client_id, client_name, redirect_uris)
+      VALUES (${clientId}, ${clientName}, ${JSON.stringify(redirectUris)}::jsonb)
+      ON CONFLICT (client_id) DO UPDATE SET
+        client_name = EXCLUDED.client_name,
+        redirect_uris = EXCLUDED.redirect_uris
+    `;
   }
 
   async upsertUpstreamTokens(userId, tokens) {

@@ -9,9 +9,11 @@ protocol `2026-07-28` with the 2025 fallback).
 - **Skills:** the `skills/` directory of the same commit as the handbook, loaded with
   `loadSkills`. Externally pinned skills in `skills-lock.json` are not served.
   A deploy is how a skill change ships; hosts see new digests and ask again.
-- **Sign-in:** OAuth 2.1 (DCR and PKCE) chained to a GitHub OAuth App with the
-  `user:email` scope. Anyone with a GitHub account can sign in. The user id is the
-  numeric GitHub id; the login and the primary verified email are stored beside it.
+- **Sign-in:** OAuth 2.1 (Client ID Metadata Documents, DCR compatibility, PKCE, and RFC
+  8252 §7.3 loopback ephemeral ports) chained to a GitHub OAuth App with the `user:email`
+  scope, advertising protected resource `${BASE_URL}/mcp` (RFC 9728). Anyone with a GitHub
+  account can sign in. The user id is the numeric GitHub id; the login and the primary
+  verified email are stored beside it.
 - **Usage:** `skill_users` (GitHub id, login, email, first and last seen) and
   `skill_usage` (one row per MCP request: user, OAuth client, client name and
   version, method, URI, `skill_load`, time). Rows hold personal data; limit who can query them.

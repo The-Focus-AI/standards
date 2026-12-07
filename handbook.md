@@ -11,13 +11,22 @@ Give any repository these standards in one of two ways:
 
 ### Option 1: Attach the standards MCP server
 
-Connect `https://standards.thefocus.ai/mcp` as a streamable HTTP MCP server, sign in with
-GitHub when prompted, and ask your agent to run `setup-project` (to bootstrap or audit a
-repository) or `work-next-issue` (to take the next ready issue to a pull request).
+Connect `https://standards.thefocus.ai/mcp` as a streamable HTTP MCP server, complete the
+one-time GitHub OAuth 2.1 sign-in when prompted, and ask your agent to run `setup-project`
+(to bootstrap or audit a repository) or `work-next-issue` (to take the next ready issue to
+a pull request):
 
 ```sh
+# Claude Code
 claude mcp add --transport http focus-standards https://standards.thefocus.ai/mcp
 ```
+
+In **Antigravity** (`mcp_config.json`: `"standards": { "serverUrl":
+"https://standards.thefocus.ai/mcp" }`), trigger the one-time OAuth sign-in via `/mcp` →
+`standards` → **Authenticate** in `agy` or **Customizations → Installed → MCP Servers →
+Authenticate** in the desktop app. In headless or unauthenticated sessions, agents can read
+`https://standards.thefocus.ai/handbook.md` and `https://standards.thefocus.ai/llms.txt`
+directly over HTTPS without signing in.
 
 Through MCP, `list_skills` and `read_skill` load all Focus and vendored skills on
 demand, `read_standard` fetches this `handbook.md` and any referenced `recipes/` files from
