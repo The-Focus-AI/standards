@@ -243,7 +243,10 @@ issue and pull request gates:
   ticket with complete goal, acceptance criteria, verification plan, non-goals, and no open
   blockers carries `ready`. Claim it by assigning the owner and replacing `ready` with
   `active` (re-reading to confirm no race); use `blocked` with who/what is needed when
-  waiting on a person.
+  waiting on a person. Beta and later repositories may opt into
+  [label-gated dispatch](recipes/issue-dispatch.md): a person with write access applies
+  `ready`, a workflow claims it, launches one cloud agent per issue, and reconciles stalls,
+  and the agent stops at a Draft PR with a preview.
 - **Open one reviewable PR (`<issue>-<slug>` from `main`):** Put four sections at the top,
   in order: **1. Success criteria**, **2. Why**, **3. What changed**, and **4. Evidence**
   (commands, preview URL, screenshots/recording for UI, and `@umwelten/evaluation`
@@ -303,6 +306,8 @@ your deployment boundary:
   and social OAuth isolation.
 - [Configure CI and failure routing](recipes/ci.md): `docs/testing.md` contract, disposable
   Postgres CI, `preview/e2e`, and deduplicated Issue + Slack threading.
+- [Dispatch ready issues to cloud agents](recipes/issue-dispatch.md): label-gated, opt-in
+  `WORKFLOW.md` policy, claim and reconciliation workflow, and Draft PR + preview handoff.
 - [Build an A2A server](recipes/a2a-server.md): versioned layout, single `runAgent` entry
   point, and task/artifact event ordering.
 - [Generate the agent Dockerfile](recipes/generate-dockerfile.md): reproducible container

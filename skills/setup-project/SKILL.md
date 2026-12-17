@@ -175,6 +175,23 @@ For `development` and above (optional on `prototype` spikes), write `docs/testin
 and `.github/workflows/ci.yml` from `recipes/ci.md`. Keep its five required headings;
 `N/A` means inapplicable, not unconfigured.
 
+### Issue dispatch (opt-in)
+
+Off by default. Offer it for `beta` and later once CI, preview deploys, and
+`preview/e2e` are green, and never install it without the owner's yes: the `ready`
+label then launches unattended cloud agents. Follow `recipes/issue-dispatch.md`
+(MCP `read_standard({ path: "recipes/issue-dispatch.md" })`). It ships two
+templates, `WORKFLOW.example.md` and `dispatch-ready-issues.example.yml`, that you
+read from the standards server the same way.
+
+1. Create the `ready`, `active`, and `blocked` labels if they are missing.
+2. Copy the policy template to `WORKFLOW.md` with `enabled: false` and the workflow
+   template to `.github/workflows/dispatch-ready-issues.yml`.
+3. Add the `issue:dispatch` mise task for the owner's agent runner and a GitHub
+   Environment named `issue-dispatch` holding only non-production secrets.
+4. Record it in `AGENTS.md` and `docs/testing.md`. Turning on `enabled: true` is a
+   separate reviewed PR after the recipe's verification steps pass.
+
 ## 4. Verify and hand off
 
 Check `mise ls --current` lists every tool the project uses, then run the project's

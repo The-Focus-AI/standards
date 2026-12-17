@@ -8,6 +8,25 @@ Subscribe via [the RSS feed](https://standards.thefocus.ai/feed.xml) to consume 
 entries in Focus.AI Labs or any feed reader. Formatting, typo, and lint-only commits
 are omitted.
 
+## 2026-12-17 — Add label-gated issue dispatch to cloud agents
+
+Added an opt-in way to hand `ready` issues to unattended cloud coding agents, adapted
+from OpenAI Symphony's pattern without its daemon. A repository-owned `WORKFLOW.md`
+holds the policy and prompt; a GitHub Actions workflow checks that a person with write
+access applied `ready`, claims the issue (`ready` to `active`), launches one agent per
+issue through a project `mise run issue:dispatch` task, and reconciles closed, released,
+handed-off, and stalled claims with bounded retries. `work-next-issue` gained a
+dispatched mode that stops at a Draft PR with a preview, `setup-project` offers the
+workflow as an off-by-default step for beta and later, and `triage-feedback` now
+proposes `ready` instead of applying it.
+
+- [Dispatch ready issues to cloud agents](recipes/issue-dispatch.md)
+- [WORKFLOW.md template](templates/WORKFLOW.example.md)
+- [Dispatch workflow template](templates/dispatch-ready-issues.example.yml)
+- [Work the next issue](skills/work-next-issue/SKILL.md)
+- [Set up a project](skills/setup-project/SKILL.md)
+- [Triage production feedback](skills/triage-feedback/SKILL.md)
+
 ## 2026-12-07 — Fix MCP OAuth RFC 9728 resource URL, add CIMD, and publish llms.txt
 
 Aligned `standards.thefocus.ai/mcp` OAuth 2.1 discovery with strict MCP clients (including

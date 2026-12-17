@@ -124,8 +124,11 @@ Evaluate Expected Pain (`handbook.md`):
   in the Slack thread.
 - **Spawn a Draft PR + Preview Server** when the item is a **bounded, reproducible bug or
   UI/adapter fix** with clear acceptance criteria and low Expected Pain:
-  1. Mark the issue `ready` (or hand off to a separate non-prod `work-next-issue` job
-     without `FEEDBACK_TRIAGE_DATABASE_URL`).
+  1. Make the issue complete (goal, acceptance criteria, verification plan) and propose
+     `ready` in the Slack thread. A person applies `ready`; in a repository with issue
+     dispatch enabled that label launches a separate non-prod `work-next-issue` agent
+     without `FEEDBACK_TRIAGE_DATABASE_URL` (`recipes/issue-dispatch.md`). Without
+     dispatch, a person or a separate non-prod job continues with step 2.
   2. Cut `<issue>-<slug>` from `main`, write the regression test / oracle pin + fix, run
      `mise run lint` and `mise run test`, and open a **Draft PR** (`Closes #<issue>`).
   3. Wait for the isolated **Preview Server** (Vercel Preview or Cloud Run
