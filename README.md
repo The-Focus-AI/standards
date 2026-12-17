@@ -29,7 +29,8 @@ Report concrete gaps first, then apply the smallest safe fixes authorized by thi
   forward/backward feedback loops, five-stage maturity, stack embodiments).
 - `recipes/` — concrete CLI and deployment procedures ([vercel.md](recipes/vercel.md),
   [gcp.md](recipes/gcp.md), [fnox.md](recipes/fnox.md), [clerk.md](recipes/clerk.md),
-  [ci.md](recipes/ci.md), [a2a-server.md](recipes/a2a-server.md),
+  [ci.md](recipes/ci.md), [issue-dispatch.md](recipes/issue-dispatch.md),
+  [a2a-server.md](recipes/a2a-server.md),
   [generate-dockerfile.md](recipes/generate-dockerfile.md),
   [macos-menubar-app.md](recipes/macos-menubar-app.md)).
 - `handbook/` — specialized access and multi-agent integration reference pages
@@ -37,7 +38,8 @@ Report concrete gaps first, then apply the smallest safe fixes authorized by thi
   [service-access.md](handbook/service-access.md),
   [agent-services.md](handbook/agent-services.md),
   [conversations.md](handbook/conversations.md), [mcp-apps.md](handbook/mcp-apps.md),
-  [release.md](handbook/release.md)).
+  [release.md](handbook/release.md),
+  [maturity.md](handbook/maturity.md)).
 - `evidence/` — dated implementation records ([gaia-runtime.md](evidence/gaia-runtime.md),
   [component-lifecycle.md](evidence/component-lifecycle.md),
   [workbench-integration.md](evidence/workbench-integration.md)).

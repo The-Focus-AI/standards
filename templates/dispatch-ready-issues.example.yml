@@ -1,0 +1,309 @@
+# Example: copy to .github/workflows/dispatch-ready-issues.yml and adapt.
+# Contract and gates: recipes/issue-dispatch.md in The-Focus-AI/standards
+# (https://standards.thefocus.ai/recipes/issue-dispatch.html).
+#
+# Needs: WORKFLOW.md at the repository root (templates/WORKFLOW.example.md), a
+# mise.toml with an "issue:dispatch" task (optionally "issue:dispatch-stop"), and an
+# "issue-dispatch" GitHub Environment holding only non-production secrets.
+# Uses gh, jq, and yq, which GitHub's ubuntu-latest runners include.
+name: dispatch-ready-issues
+
+on:
+  issues:
+    types: [labeled, unlabeled, closed]
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+    inputs:
+      issue:
+        description: "One issue number to evaluate (blank: every ready issue)"
+        required: false
+        default: ""
+      dry_run:
+        description: "Log every decision without changing labels, comments, or agents"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: read
+
+concurrency:
+  group: issue-dispatch
+  cancel-in-progress: false
+
+jobs:
+  dispatch:
+    # Label events matter only for the execution labels; everything else is noise.
+    if: >-
+      github.event_name != 'issues' ||
+      github.event.action == 'closed' ||
+      contains(fromJSON('["ready","active","blocked"]'), github.event.label.name)
+    runs-on: ubuntu-latest
+    environment: issue-dispatch
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Policy and tasks come from the reviewed default branch, never an issue's branch.
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - uses: jdx/mise-action@v2
+      - name: Reconcile claims, then dispatch ready issues
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_ISSUE: ${{ github.event.issue.number || inputs.issue }}
+          DRY_RUN: ${{ inputs.dry_run && '1' || '0' }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          # Read by the project's issue:dispatch task (Cursor Cloud Agents API example).
+          CURSOR_API_KEY: ${{ secrets.CURSOR_API_KEY }}
+        run: |
+          set -euo pipefail
+          OWNER=${REPO%%/*}
+          NAME=${REPO#*/}
+          now_iso() { date -u +%Y-%m-%dT%H:%M:%SZ; }
+          epoch() { date -u -d "$1" +%s; }
+          NOW=$(date -u +%s)
+          log() { printf '%s\n' "$*"; }
+          die() { printf '::error::%s\n' "$*" >&2; exit 1; }
+          act() { if [ "$DRY_RUN" = 1 ]; then log "DRY-RUN: $*" >&2; else "$@"; fi; }
+
+          # ---- 1. Load and validate WORKFLOW.md (all-or-nothing) ----
+          [ -f WORKFLOW.md ] || die "WORKFLOW.md is missing at the repository root"
+          [ "$(head -n 1 WORKFLOW.md)" = "---" ] || die "WORKFLOW.md must start with YAML front matter (---)"
+          FRONT=$(awk 'NR==1{next} $0=="---"{exit} {print}' WORKFLOW.md)
+          BODY=$(awk 'n>=2{print; next} $0=="---"{n++}' WORKFLOW.md)
+          CFG=$(printf '%s\n' "$FRONT" | yq -o=json '.') || die "WORKFLOW.md front matter is not valid YAML"
+          jq -e 'type == "object"' >/dev/null <<<"$CFG" || die "WORKFLOW.md front matter must be a map"
+          int_in() {
+            jq -e --arg k "$1" --argjson lo "$2" --argjson hi "$3" \
+              '.[$k] | select(type == "number" and . == floor and . >= $lo and . <= $hi)' <<<"$CFG" \
+              || die "WORKFLOW.md $1 must be an integer from $2 to $3"
+          }
+          MAX_AGENTS=$(int_in max_concurrent_agents 1 10)
+          MAX_ATTEMPTS=$(int_in max_attempts 1 5)
+          STALL_MIN=$(int_in stall_timeout 15 1440)
+          jq -e '.required_labels | type == "array" and index("ready") != null' >/dev/null <<<"$CFG" \
+            || die "WORKFLOW.md required_labels must be a list containing ready"
+          REQUIRED=$(jq -c '.required_labels' <<<"$CFG")
+          [ "$(jq -r '.handoff' <<<"$CFG")" = "draft-pr-with-preview" ] \
+            || die "WORKFLOW.md handoff must be draft-pr-with-preview"
+          ENABLED=$(jq -r '.enabled == true' <<<"$CFG")
+          [ -n "$(printf '%s' "$BODY" | tr -d '[:space:]')" ] || die "WORKFLOW.md has an empty prompt body"
+          BAD=$(grep -oE '\{\{[^}]*\}\}' <<<"$BODY" | sed -E 's/^\{\{ *//; s/ *\}\}$//' \
+            | grep -vxE 'issue\.number|issue\.url|repo|attempt|max_attempts' || true)
+          [ -z "$BAD" ] || die "WORKFLOW.md uses unknown placeholders: $(tr '\n' ' ' <<<"$BAD")"
+          has_task() { mise tasks ls --json 2>/dev/null | jq -e --arg t "$1" 'any(.[]; .name == $t)' >/dev/null; }
+          log "config: enabled=$ENABLED required=$REQUIRED max_agents=$MAX_AGENTS max_attempts=$MAX_ATTEMPTS stall=${STALL_MIN}m dry_run=$DRY_RUN"
+
+          # ---- GitHub helpers ----
+          issue() { gh api "repos/$REPO/issues/$1"; }
+          comments() { gh api --paginate "repos/$REPO/issues/$1/comments?per_page=100" | jq -s 'add // []'; }
+          first_line='(.body // "" | sub("^\\s+"; "") | split("\n")[0] | sub("\r$"; ""))'
+          OPEN_PRS=$(gh pr list --repo "$REPO" --state open --limit 200 --json number,headRefName,body)
+          handoff_pr() {
+            jq -r --arg n "$1" '[.[] | select((.headRefName | startswith($n + "-"))
+              or ((.body // "") | test("(?i)\\b(close[sd]?|fix(e[sd])?|resolve[sd]?) #" + $n + "\\b")))
+              | .number] | first // empty' <<<"$OPEN_PRS"
+          }
+          # Prints "<comment id>\t<marker fields>" for the dispatch record, "" if none, or fails on duplicates.
+          record_of() {
+            local rows
+            rows=$(jq -r --arg n "$2" "[.[] | select($first_line | startswith(\"<!-- dispatch:issue=\" + \$n + \";\"))]
+              | map([(.id | tostring), ($first_line | sub(\"^<!-- dispatch:\"; \"\") | sub(\" -->$\"; \"\"))] | @tsv) | .[]" <<<"$1")
+            [ "$(printf '%s' "$rows" | grep -c . || true)" -le 1 ] || return 2
+            printf '%s' "$rows"
+          }
+          field() { printf '%s' "$1" | tr ';' '\n' | sed -n "s/^$2=//p" | head -n 1; }
+          set_record() { # issue attempt approver status agent_url existing_comment_id
+            local body
+            body="<!-- dispatch:issue=$1;attempt=$2;approved_by=$3;status=$4;updated=$(now_iso) -->"$'\n\n'"Dispatch record for #$1: status **$4**, attempt $2 of $MAX_ATTEMPTS, approved by @$3. Agent: ${5:-not recorded}. Last run: $RUN_URL. Maintained by .github/workflows/dispatch-ready-issues.yml; edit WORKFLOW.md, not this comment."
+            if [ -n "${6:-}" ]; then act gh api -X PATCH "repos/$REPO/issues/comments/$6" -f body="$body" >/dev/null
+            else act gh api -X POST "repos/$REPO/issues/$1/comments" -f body="$body" >/dev/null; fi
+          }
+          say() { act gh issue comment "$1" --repo "$REPO" --body "$2" >/dev/null; }
+          stop_hook() {
+            if has_task issue:dispatch-stop; then
+              ISSUE_NUMBER=$1 AGENT_URL=$2 act mise run issue:dispatch-stop || log "#$1: stop hook failed"
+            fi
+          }
+          render_prompt() { # issue attempt -> path
+            local out p
+            out="${RUNNER_TEMP:-/tmp}/dispatch-prompt-$1.md"
+            p=$(sed -E 's/\{\{ *([a-z_.]+) *\}\}/{{\1}}/g' <<<"$BODY")
+            p=${p//'{{issue.number}}'/$1}
+            p=${p//'{{issue.url}}'/https://github.com/$REPO/issues/$1}
+            p=${p//'{{repo}}'/$REPO}
+            p=${p//'{{attempt}}'/$2}
+            p=${p//'{{max_attempts}}'/$MAX_ATTEMPTS}
+            printf '%s\n' "$p" >"$out"
+            printf '%s' "$out"
+          }
+          launch() { # issue attempt -> prints agent_url (may be empty); fails if the task fails
+            local prompt out
+            prompt=$(render_prompt "$1" "$2")
+            if [ "$DRY_RUN" = 1 ]; then log "DRY-RUN: mise run issue:dispatch (issue $1, attempt $2, prompt $prompt)" >&2; return 0; fi
+            out=$(ISSUE_NUMBER=$1 ATTEMPT=$2 MAX_ATTEMPTS=$MAX_ATTEMPTS PROMPT_FILE=$prompt REPO=$REPO RUN_URL=$RUN_URL \
+              mise run issue:dispatch) || return 1
+            printf '%s\n' "$out" | sed -n 's/^agent_url=//p' | tail -n 1
+          }
+          last_activity() { # issue comments_json record_fields -> epoch
+            local t=0 c
+            c=$(jq -r --arg m "<!-- workpad:issue-$1 -->" "[.[] | select($first_line == \$m) | .updated_at] | max // empty" <<<"$2")
+            [ -z "$c" ] || t=$(epoch "$c")
+            c=$(field "$3" updated); [ -z "$c" ] || { c=$(epoch "$c"); [ "$c" -le "$t" ] || t=$c; }
+            for b in $(gh api --paginate "repos/$REPO/branches?per_page=100" --jq ".[].name | select(startswith(\"$1-\"))"); do
+              c=$(epoch "$(gh api "repos/$REPO/commits/$b" --jq .commit.committer.date)")
+              [ "$c" -le "$t" ] || t=$c
+            done
+            printf '%s' "$t"
+          }
+
+          # ---- 2. Reconcile before dispatching ----
+          RECONCILE=$( {
+            gh issue list --repo "$REPO" --state open --label active --limit 200 --json number --jq '.[].number'
+            gh issue list --repo "$REPO" --state open --label blocked --limit 200 --json number --jq '.[].number'
+            for l in ready active blocked; do
+              gh issue list --repo "$REPO" --state closed --label "$l" --limit 50 --json number --jq '.[].number'
+            done
+            [ -z "${EVENT_ISSUE:-}" ] || echo "$EVENT_ISSUE"
+          } | sort -n | uniq)
+          for n in $RECONCILE; do
+            I=$(issue "$n"); [ "$(jq -r '.pull_request == null' <<<"$I")" = true ] || continue
+            STATE=$(jq -r .state <<<"$I"); LABELS=$(jq -c '[.labels[].name]' <<<"$I")
+            C=$(comments "$n")
+            REC=$(record_of "$C" "$n") || { log "#$n: duplicate dispatch records; a person must resolve"; continue; }
+            RID=$(cut -f1 <<<"$REC"); RF=$(cut -f2 <<<"$REC")
+            ST=$(field "$RF" status); AT=$(field "$RF" attempt); BY=$(field "$RF" approved_by)
+            has() { jq -e --arg l "$1" 'index($l) != null' >/dev/null <<<"$LABELS"; }
+            if [ "$STATE" = closed ]; then
+              for l in ready active blocked; do ! has "$l" || act gh issue edit "$n" --repo "$REPO" --remove-label "$l" >/dev/null; done
+              [ -z "$RID" ] || [ "$ST" = released ] || { set_record "$n" "$AT" "$BY" released "" "$RID"; stop_hook "$n" ""; }
+              log "#$n: closed, execution labels cleared"; continue
+            fi
+            [ -n "$RID" ] || { log "#$n: no dispatch record, not managed here"; continue; }
+            if has blocked; then
+              ! has active || act gh issue edit "$n" --repo "$REPO" --remove-label active >/dev/null
+              [ "$ST" = blocked ] || { set_record "$n" "$AT" "$BY" blocked "" "$RID"; stop_hook "$n" ""; }
+              log "#$n: blocked"; continue
+            fi
+            if ! has active; then
+              if [ "$ST" = running ] || [ "$ST" = handoff ]; then set_record "$n" "$AT" "$BY" released "" "$RID"; stop_hook "$n" ""; fi
+              log "#$n: claim removed by a person, released"; continue
+            fi
+            PR=$(handoff_pr "$n")
+            if [ -n "$PR" ]; then
+              [ "$ST" = handoff ] || set_record "$n" "$AT" "$BY" handoff "PR #$PR" "$RID"
+              log "#$n: handoff to PR #$PR"; continue
+            fi
+            LAST=$(last_activity "$n" "$C" "$RF"); IDLE=$(( (NOW - LAST) / 60 ))
+            if [ "$IDLE" -le "$STALL_MIN" ]; then log "#$n: running, idle ${IDLE}m"; continue; fi
+            if [ "$AT" -lt "$MAX_ATTEMPTS" ]; then
+              NEXT=$((AT + 1))
+              if URL=$(launch "$n" "$NEXT"); then
+                set_record "$n" "$NEXT" "$BY" running "$URL" "$RID"
+                say "$n" "Retry $NEXT/$MAX_ATTEMPTS after ${IDLE} minutes without activity. Run: $RUN_URL"
+                log "#$n: stalled ${IDLE}m, relaunched attempt $NEXT"
+              else
+                act gh issue edit "$n" --repo "$REPO" --remove-label active --add-label blocked >/dev/null
+                set_record "$n" "$AT" "$BY" blocked "" "$RID"
+                say "$n" "Relaunch failed; a person must check the issue:dispatch task and re-apply ready. Run: $RUN_URL"
+              fi
+            else
+              act gh issue edit "$n" --repo "$REPO" --remove-label active --add-label blocked >/dev/null
+              set_record "$n" "$AT" "$BY" blocked "" "$RID"; stop_hook "$n" ""
+              say "$n" "Stopped after $AT of $MAX_ATTEMPTS attempts without activity for ${STALL_MIN} minutes. A person must review the workpad and re-apply ready. Run: $RUN_URL"
+              log "#$n: attempts exhausted, blocked"
+            fi
+          done
+
+          # ---- 3. Dispatch ----
+          [ "$ENABLED" = true ] || { log "dispatch disabled (enabled is not true in WORKFLOW.md)"; exit 0; }
+          has_task issue:dispatch || die "mise.toml has no issue:dispatch task; nothing was claimed"
+          if [ -n "${EVENT_ISSUE:-}" ]; then CANDIDATES=$EVENT_ISSUE
+          else CANDIDATES=$(gh issue list --repo "$REPO" --state open --label ready --limit 200 --json number --jq '.[].number' | sort -n); fi
+          count_running() {
+            local k=0 m
+            for m in $(gh issue list --repo "$REPO" --state open --label active --limit 200 --json number --jq '.[].number'); do
+              [ -n "$(handoff_pr "$m")" ] || k=$((k + 1))
+            done
+            printf '%s' "$((k + DRY_CLAIMED))"
+          }
+          DRY_CLAIMED=0
+          permitted() { # login -> 0 when admin, maintain, or write
+            local p
+            p=$(gh api "repos/$REPO/collaborators/$1/permission" --jq '.role_name + " " + .permission' 2>/dev/null || true)
+            grep -qwE 'admin|maintain|write' <<<"$p"
+          }
+          for n in $CANDIDATES; do
+            I=$(issue "$n"); LABELS=$(jq -c '[.labels[].name]' <<<"$I")
+            why=""
+            if [ "$(jq -r '.state == "open" and .pull_request == null' <<<"$I")" != true ]; then why="not an open issue"
+            elif ! jq -e --argjson r "$REQUIRED" '. as $l | all($r[]; . as $x | $l | index($x) != null)' >/dev/null <<<"$LABELS"; then why="missing a required label"
+            elif jq -e 'any(.[]; IN("active","blocked","type:spec","type:epic","wayfinder:map"))' >/dev/null <<<"$LABELS"; then why="claimed, blocked, or a planning container"
+            elif [ "$(jq '.assignees | length' <<<"$I")" != 0 ]; then why="assigned"
+            fi
+            if [ -z "$why" ]; then
+              NB=$(jq -r '.issue_dependencies_summary.blocked_by // "unknown"' <<<"$I")
+              if [ "$NB" != 0 ]; then why="native blockers: $NB"; fi
+            fi
+            if [ -z "$why" ]; then
+              for b in $(jq -r '.body // ""' <<<"$I" | awk 'tolower($0) ~ /^## blocked by/{f=1; next} /^## /{f=0} f' | grep -oE '#[0-9]+' | tr -d '#' | sort -u); do
+                [ "$(gh api "repos/$REPO/issues/$b" --jq .state 2>/dev/null || echo unknown)" = closed ] || { why="blocked by #$b"; break; }
+              done
+            fi
+            if [ -z "$why" ]; then
+              EV=$(gh api --paginate "repos/$REPO/issues/$n/timeline?per_page=100" \
+                | jq -s -c 'add // [] | [.[] | select(.event == "labeled" and .label.name == "ready")] | last // {}')
+              BY=$(jq -r '.actor.login // ""' <<<"$EV"); BYTYPE=$(jq -r '.actor.type // ""' <<<"$EV"); AT_READY=$(jq -r '.created_at // ""' <<<"$EV")
+              if [ -z "$BY" ] || [ "$BYTYPE" != User ] || ! permitted "$BY"; then why="ready was not applied by a person with write access (actor: ${BY:-unknown} ${BYTYPE})"; fi
+            fi
+            if [ -z "$why" ]; then
+              # shellcheck disable=SC2016 # GraphQL variables, not shell expansions
+              E=$(gh api graphql -f query='query($o:String!,$r:String!,$n:Int!){repository(owner:$o,name:$r){issue(number:$n){lastEditedAt editor{login __typename}}}}' \
+                -f o="$OWNER" -f r="$NAME" -F n="$n" --jq '.data.repository.issue')
+              EAT=$(jq -r '.lastEditedAt // ""' <<<"$E"); ED=$(jq -r '.editor.login // ""' <<<"$E"); EDT=$(jq -r '.editor.__typename // ""' <<<"$E")
+              if [ -n "$EAT" ] && [ "$(epoch "$EAT")" -gt "$(epoch "$AT_READY")" ]; then
+                if [ "$EDT" != User ] || ! permitted "$ED"; then why="body edited after approval by ${ED:-unknown}"; fi
+              fi
+            fi
+            if [ -z "$why" ] && [ "$(count_running)" -ge "$MAX_AGENTS" ]; then log "no free slot (max_concurrent_agents=$MAX_AGENTS)"; break; fi
+            if [ -n "$why" ]; then log "#$n: not dispatched: $why"; continue; fi
+
+            C=$(comments "$n")
+            REC=$(record_of "$C" "$n") || { log "#$n: duplicate dispatch records; a person must resolve"; continue; }
+            RID=$(cut -f1 <<<"$REC")
+            act gh issue edit "$n" --repo "$REPO" --remove-label ready --add-label active >/dev/null
+            if [ "$DRY_RUN" != 1 ]; then
+              AFTER=$(gh api "repos/$REPO/issues/$n" --jq '[.labels[].name]')
+              jq -e 'index("active") != null and index("ready") == null' >/dev/null <<<"$AFTER" || { log "#$n: claim did not hold: $AFTER"; continue; }
+            fi
+            [ "$DRY_RUN" != 1 ] || DRY_CLAIMED=$((DRY_CLAIMED + 1))
+            if URL=$(launch "$n" 1); then
+              set_record "$n" 1 "$BY" running "$URL" "$RID"
+              say "$n" "Claimed for an unattended agent (approved by @$BY). Progress goes in the workpad comment. Run: $RUN_URL"
+              log "#$n: dispatched"
+            else
+              act gh issue edit "$n" --repo "$REPO" --remove-label active --add-label blocked >/dev/null
+              set_record "$n" 1 "$BY" blocked "" "$RID"
+              say "$n" "Agent launch failed, so this issue is blocked. A person must check the issue:dispatch task and re-apply ready. Run: $RUN_URL"
+              log "#$n: launch failed, blocked"
+            fi
+          done
+
+# Example mise.toml task the workflow calls (Cursor Cloud Agents API, public beta:
+# https://cursor.com/docs/cloud-agent/api/endpoints). Keep it in the project, not here.
+#
+# [tasks."issue:dispatch"]
+# description = "Start a Cursor Cloud Agent on ISSUE_NUMBER with PROMPT_FILE"
+# run = '''
+# set -eu
+# body=$(jq -n --rawfile text "$PROMPT_FILE" --arg repo "https://github.com/$REPO" \
+#   '{prompt: {text: $text}, repos: [{url: $repo}], autoCreatePR: false}')
+# out=$(curl -fsS -u "$CURSOR_API_KEY:" -H 'Content-Type: application/json' \
+#   -X POST https://api.cursor.com/v1/agents -d "$body")
+# echo "agent_url=$(printf '%s' "$out" | jq -r '.agent.url // .agent.id // empty')"
+# '''

@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { skillMaturity } from "../../../server/src/standards.mjs";
 
 export const REPO_ROOT = resolve(fileURLToPath(new URL("../..", import.meta.url)), "..");
 export const SITE_URL = "https://standards.thefocus.ai";
@@ -159,6 +160,7 @@ export function loadSkillsCatalog() {
   const lockPath = join(REPO_ROOT, "skills-lock.json");
   const lock = existsSync(lockPath) ? JSON.parse(readFileSync(lockPath, "utf8")).skills ?? {} : {};
   const vendoredMap = parseVendoredProvenance();
+  const maturity = skillMaturity(REPO_ROOT);
   const skillsDir = join(REPO_ROOT, "skills");
   const ownedDirs = existsSync(skillsDir)
     ? readdirSync(skillsDir).filter((d) => statSync(join(skillsDir, d)).isDirectory()).sort()
@@ -229,6 +231,13 @@ export function loadSkillsCatalog() {
       description: data.description || "",
       url: `https://github.com/The-Focus-AI/standards/blob/main/skills/${name}/SKILL.md`,
     });
+  }
+
+  for (const entry of entries) {
+    const level = maturity.get(entry.name);
+    entry.tier = level?.tier ?? "uncategorized";
+    entry.from = level?.from ?? "";
+    entry.when = level?.when ?? "";
   }
 
   return entries.sort((a, b) => {

@@ -6,7 +6,7 @@ import { readFile } from "node:fs/promises";
 import { join, posix } from "node:path";
 import { z } from "zod";
 import { readFileSync } from "node:fs";
-import { listStandardFiles, standardPath } from "./standards.mjs";
+import { listStandardFiles, MATURITY_PATH, skillMaturity, standardPath } from "./standards.mjs";
 
 export const LIST_SKILLS = "list_skills";
 export const READ_SKILL = "read_skill";
@@ -21,6 +21,7 @@ export const INSTRUCTIONS = [
   `TheFocus.AI engineering skills (project setup, standards, research, reports, decks, design): call list_skills, then read_skill and follow the skill it returns.`,
   `Files a skill names under handbook/, recipes/, templates/, or scripts/ belong to The-Focus-AI/standards and are not on the user's machine. ` +
     `read_skill lists them first with how to fetch them, over read_standard or https://standards.thefocus.ai/<path>; never search the local disk for a clone.`,
+  `To check a project against its maturity level, read_skill setup-project (Maturity audit) and read_standard handbook/maturity.md.`,
   `To keep skills in the user's project, call install_skill ("defaults" for the default project set, or a skill name), run the commands it returns, and commit the result.`,
 ].join("\n");
 
@@ -111,6 +112,7 @@ export function registerSkillTools(server, catalog, skillsDir, standardsDir, ref
     if (entry && entry.source !== OWN) return { source: entry.source, ref: entry.ref, dir: posix.dirname(posix.dirname(entry.skillPath)) };
     return null;
   };
+  const maturity = skillMaturity(standardsDir);
   const note = (body) =>
     sourcesNote(referencedStandards(body, served, (path) => readFileSync(join(standardsDir, path), "utf8")));
 
@@ -127,7 +129,9 @@ export function registerSkillTools(server, catalog, skillsDir, standardsDir, ref
       const lines = [...byName.values()].map((entry) => {
         const files = Array.isArray(entry.resources) ? entry.resources.length : 0;
         const mark = defaults.includes(entry.frontmatter.name) ? " [default]" : "";
-        return `- ${entry.frontmatter.name}${mark}: ${entry.frontmatter.description} (${files} file${files === 1 ? "" : "s"})`;
+        const level = maturity.get(entry.frontmatter.name);
+        const tag = level ? ` {maturity: ${level.tier}, from ${level.from}}` : "";
+        return `- ${entry.frontmatter.name}${mark}${tag}: ${entry.frontmatter.description} (${files} file${files === 1 ? "" : "s"})`;
       });
       const external = locked.filter(([name, entry]) => entry.source !== OWN && !byName.has(name));
       return text(
@@ -136,7 +140,9 @@ export function registerSkillTools(server, catalog, skillsDir, standardsDir, ref
           `Default set for a project: ${defaults.join(", ")}. Install it all with ${INSTALL_SKILL}({ skill: "defaults" }). ` +
           `The external defaults are not readable here; install them: ` +
           external.map(([name, entry]) => `${name} (${entry.source})`).join(", ") +
-          ".",
+          ". {maturity: tier, from level} tags each skill by project maturity; " +
+          `read_standard({ path: "${MATURITY_PATH}" }) explains the tiers and lists every recipe and automation, `+
+          `and setup-project audits a project against them.`,
       );
     },
   );

@@ -23,10 +23,24 @@ const allSources = [...new Set(skills.map((s) => s.upstreamSource))].sort((a, b)
   return a.localeCompare(b);
 });
 
+// Maturity tiers come from handbook/maturity.md (parsed by server/src/standards.mjs).
+const tierOrder = ["default", "required", "stack", "opt-in", "on-demand", "uncategorized"];
+const tierLabel = {
+  default: "Default lock",
+  required: "Required",
+  stack: "Stack-specific",
+  "opt-in": "Opt-in",
+  "on-demand": "On demand",
+  uncategorized: "Uncategorized",
+};
+const tiers = tierOrder.filter((t) => skills.some((s) => s.tier === t));
+const maturityLabel = (s) => (s.from && s.from !== "any" ? `${tierLabel[s.tier]} · ${s.from}+` : tierLabel[s.tier]);
+
 const installDefaultsSnippet = `install_skill({ skill: "defaults" })`;
 
 const headings = [
   { depth: 2, slug: "minimum-recommended", text: "Minimum recommended set" },
+  { depth: 2, slug: "by-maturity", text: "Skills by maturity" },
   ...allSources.map((src) => ({
     depth: 2,
     slug: `source-${slugify(src)}`,
@@ -80,7 +94,7 @@ const headings = [
                 <a class="skill-name" href={s.url}>{s.name} ↗</a>
                 <span class="recommended-meta">
                   <span class="skill-badge" data-recommended="true">
-                    {s.selection === "Default" ? "Default lock" : "Beta / Prod"}
+                    {s.selection === "Default" ? "Default lock" : maturityLabel(s)}
                   </span>
                   <span>
                     Upstream:{" "}
@@ -96,6 +110,43 @@ const headings = [
         </div>
       </section>
 
+      <section class="maturity-panel" aria-labelledby="by-maturity">
+        <h2 id="by-maturity">Skills by maturity</h2>
+        <p>
+          Every skill carries a tier from the <a href="/handbook/maturity.html">maturity map</a>, which also covers
+          recipes and automations. <code>setup-project</code> uses it to answer "are we doing the right thing for our
+          current maturity level?" A level such as <code>beta+</code> is the first maturity at which the skill's work
+          is required (or, for opt-ins, eligible).
+        </p>
+        <table class="maturity-table">
+          <thead>
+            <tr><th>Tier</th><th>Skills</th><th>Count</th></tr>
+          </thead>
+          <tbody>
+            {tiers.map((t) => {
+              const inTier = skills.filter((s) => s.tier === t);
+              return (
+                <tr data-tier={t}>
+                  <td>{tierLabel[t]}</td>
+                  <td>
+                    {t === "on-demand"
+                      ? "Any level, when the task fits"
+                      : inTier.map((s, i) => (
+                          <span>
+                            {i > 0 && ", "}
+                            <code>{s.name}</code>
+                            {s.from && s.from !== "any" ? `  (${s.from}+)` : ""}
+                          </span>
+                        ))}
+                  </td>
+                  <td>{inTier.length}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </section>
+
       <div class="skill-controls" data-enhancement hidden>
         <label>
           Search skills
@@ -108,6 +159,15 @@ const headings = [
             <option value="Recommended">Minimum recommended ({recommendedSkills.length})</option>
             <option value="Default">Default lock ({defaultCount})</option>
             <option value="Optional">Optional ({optionalCount})</option>
+          </select>
+        </label>
+        <label>
+          Maturity tier
+          <select id="skill-tier">
+            <option value="">All tiers</option>
+            {tiers.map((t) => (
+              <option value={t}>{tierLabel[t]} ({skills.filter((s) => s.tier === t).length})</option>
+            ))}
           </select>
         </label>
         <label>
@@ -146,6 +206,8 @@ const headings = [
                   data-selection={s.selection}
                   data-recommended={s.recommended ? "true" : "false"}
                   data-source={s.upstreamSource}
+                  data-tier={s.tier}
+                  data-from={s.from}
                 >
                   <div>
                     <a class="skill-name" href={s.url}>{s.name} ↗</a>
@@ -155,6 +217,9 @@ const headings = [
                   <div class="skill-meta">
                     <span class="skill-badge" data-recommended={s.recommended ? "true" : undefined}>
                       {s.selection === "Default" ? "Default" : s.recommended ? "Recommended" : "Optional"}
+                    </span>
+                    <span class="skill-badge" data-tier={s.tier} title={s.when}>
+                      {maturityLabel(s)}
                     </span>
                     <a class="upstream-link" href={s.upstreamUrl}>
                       Upstream: {s.upstreamSource}{s.upstreamRef ? ` @ ${s.upstreamRef.slice(0, 7)}` : ""}
@@ -174,8 +239,12 @@ const headings = [
         <span class="toc-num">{recommendedSkills.length} RECOMMENDED</span>
         <strong>Minimum recommended set</strong>
       </a>
+      <a href="#by-maturity" class="sidenote" data-toc-link="1">
+        <span class="toc-num">{skills.length} SKILLS</span>
+        <strong>Skills by maturity</strong>
+      </a>
       {allSources.map((src, i) => (
-        <a href={`#source-${slugify(src)}`} class="sidenote" data-toc-link={i + 1}>
+        <a href={`#source-${slugify(src)}`} class="sidenote" data-toc-link={i + 2}>
           <span class="toc-num">{skills.filter((s) => s.upstreamSource === src).length} SKILLS</span>
           <strong>{src}</strong>
         </a>
@@ -187,6 +256,7 @@ const headings = [
     const qInput = document.getElementById("skill-search");
     const selSelect = document.getElementById("skill-selection");
     const srcSelect = document.getElementById("skill-source");
+    const tierSelect = document.getElementById("skill-tier");
     const countEl = document.getElementById("skill-count");
     const rows = Array.from(document.querySelectorAll("[data-skill]"));
     const groups = Array.from(document.querySelectorAll(".skill-group"));
@@ -195,6 +265,7 @@ const headings = [
       const terms = (qInput.value || "").toLowerCase().trim().split(/\s+/).filter(Boolean);
       const sel = selSelect.value;
       const src = srcSelect.value;
+      const tier = tierSelect.value;
       let count = 0;
       for (const row of rows) {
         const matchesSel =
@@ -203,7 +274,8 @@ const headings = [
         const ok =
           terms.every((t) => row.dataset.skill.includes(t)) &&
           matchesSel &&
-          (!src || row.dataset.source === src);
+          (!src || row.dataset.source === src) &&
+          (!tier || row.dataset.tier === tier);
         row.hidden = !ok;
         if (ok) count += 1;
       }
@@ -219,5 +291,6 @@ const headings = [
     qInput?.addEventListener("input", filterSkills);
     selSelect?.addEventListener("change", filterSkills);
     srcSelect?.addEventListener("change", filterSkills);
+    tierSelect?.addEventListener("change", filterSkills);
   </script>
 </BaseLayout>
