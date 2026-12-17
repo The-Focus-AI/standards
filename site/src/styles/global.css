@@ -1404,6 +1404,30 @@ tr:last-child td {
   padding: 0.1rem 0.45rem;
   color: var(--color-ink);
 }
+.maturity-panel {
+  margin: 1.5rem 0 2rem;
+}
+.maturity-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+.maturity-table th,
+.maturity-table td {
+  text-align: left;
+  padding: 0.4rem 0.6rem;
+  border-bottom: 1px solid currentColor;
+  border-bottom-color: color-mix(in srgb, currentColor 15%, transparent);
+  vertical-align: top;
+}
+.maturity-table td:last-child {
+  text-align: right;
+  white-space: nowrap;
+}
+.skill-badge[data-tier="required"],
+.skill-badge[data-tier="opt-in"] {
+  font-weight: 600;
+}
 .skill-badge[data-recommended="true"] {
   border-color: color-mix(in srgb, var(--color-action) 34%, transparent);
   background: var(--color-action-soft);

@@ -7,9 +7,11 @@ description: >
   changes — mise tooling and tasks, .agents/environment.json, cloud or 1Password secrets,
   committed agent skills, Freshware docs/ specs, AGENTS.md, .gitignore, CI, and the testing
   record. Configuration and tooling only, never application code.
-  Use when starting, bootstrapping, auditing, standardizing, or updating a project.
+  Use when starting, bootstrapping, auditing, standardizing, or updating a project,
+  or when asked whether the project matches its declared maturity.
   Triggers on: "new project", "set up this project", "scaffold", "bootstrap",
-  "standardize", "audit against the standards", "update to the standards".
+  "standardize", "audit against the standards", "update to the standards",
+  "are we doing the right thing for our current maturity level", "maturity audit".
 ---
 
 # Set up or update a project
@@ -174,6 +176,42 @@ directories. Do not ignore `.agents/skills/` or agent skill directories such as
 For `development` and above (optional on `prototype` spikes), write `docs/testing.md`
 and `.github/workflows/ci.yml` from `recipes/ci.md`. Keep its five required headings;
 `N/A` means inapplicable, not unconfigured.
+
+### Maturity audit
+
+When asked "are we doing the right thing for our current maturity level?" (or after
+a setup that changes maturity), run this checklist and stop with a report. Do not
+change maturity yourself.
+
+1. **Read the declared maturity.** Open `AGENTS.md`. Take the recorded maturity,
+   approval date, and rationale. If any of those are missing, the level is
+   `unassessed`: say so first and do not assume a level. Levels, in order:
+   `prototype` < `development` < `alpha` < `beta` < `production`.
+2. **Load the catalog.** Read `handbook/maturity.md` (MCP
+   `read_standard({ path: "handbook/maturity.md" })`), the item-by-item companion to
+   the matrix in `handbook.md` (Right-sized ceremony: project maturity). For every
+   row whose **From** is `any` or at or below the declared maturity and whose
+   **Applies when** condition holds, look in the repository for the row's **Check**;
+   for a skill, look for it in the project's `skills-lock.json` and `.agents/skills/`.
+   Cover the database and secret boundary, CI and verification, installed skills,
+   recipes, and opt-in automations (`triage-feedback`, issue dispatch). At
+   `unassessed`, only `maturity-record` is required.
+3. **Classify each row.**
+   - **Missing required:** tier `default` or `required`, or `stack` when that stack
+     is in use, and the check fails. Name the item and what is absent.
+   - **Eligible opt-in:** tier `opt-in`, **From** at or below the maturity, not yet
+     enabled. One line of cost and benefit; enabling it needs the owner's yes.
+     Issue dispatch at `alpha` is eligible only with owner approval recorded in
+     `AGENTS.md`.
+   - **Ahead of stage:** present and gating work (blocking checks, approvals,
+     separate environments, unattended agents) while **From** is above the
+     maturity, for example issue dispatch below `alpha` or a separate staging
+     environment at any level. The owner keeps it deliberately or drops it.
+   - `on-demand` rows are never a gap and never ahead of stage.
+4. **Report.** Open with the declared maturity (or `unassessed`) and the standards
+   revision. Then three lists: missing required, eligible opt-ins, ahead of stage,
+   each item with its catalog name and evidence. End with the owner's next decision.
+   Do not change maturity, install skills, or enable opt-ins as part of the report.
 
 ### Issue dispatch (opt-in)
 

@@ -38,7 +38,8 @@ Report concrete gaps first, then apply the smallest safe fixes authorized by thi
   [service-access.md](handbook/service-access.md),
   [agent-services.md](handbook/agent-services.md),
   [conversations.md](handbook/conversations.md), [mcp-apps.md](handbook/mcp-apps.md),
-  [release.md](handbook/release.md)).
+  [release.md](handbook/release.md),
+  [maturity.md](handbook/maturity.md)).
 - `evidence/` — dated implementation records ([gaia-runtime.md](evidence/gaia-runtime.md),
   [component-lifecycle.md](evidence/component-lifecycle.md),
   [workbench-integration.md](evidence/workbench-integration.md)).

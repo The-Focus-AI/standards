@@ -269,15 +269,33 @@ stay frictionless and production stays locked down:
 
 | Maturity | Database & secret boundary | Verification required | Release & autonomy gate |
 | --- | --- | --- | --- |
-| `prototype` | Local SQLite (`habitat.sqlite`) or throwaway dev DB; workspace env or gitignored `.env.local` + `.env.example` | `mise.toml` + runnable smoke check; isolated from live client data | Rapid disposable spike or behind a feature flag. |
-| `development` | Shared non-prod DB; cloud dev secrets or project secret store | `.github/workflows/ci.yml` running `mise run lint` and `mise run test` | Team/agent branches; PR review before merging shared trunks. |
-| `alpha` | Same shared non-prod DB; native cloud secret store (GCP Secret Manager) or company 1Password + `fnox` | Blocking CI + `docs/INDEX.md` & initial `Tier 0` invariants + smoke test + `docs/testing.md` | Owner may explicitly delegate bounded, reversible internal releases. |
-| `beta` | Shared non-prod/beta DB permitted; per-client Clerk/OAuth isolation; read-only agent telemetry | `alpha` checks + client scenario Golden Pins (`docs/oracles/`), `@umwelten/evaluation` on AI paths, feedback to Slack triage | Named owner accepts client-visible changes; record pilot acceptance. |
-| `production` | **Strict prod DB isolation** (dev/previews never touch prod DB; per-PR DB branch/clone); prod secrets locked in platform | Regression, auth/isolation/migration checks, read-only oracle gate, live `preview/e2e`, and 1-step rollback | Recorded release approval and named recovery owner; apply additive migrations before shifting traffic. |
+| `prototype` | Local SQLite (`habitat.sqlite`) or throwaway dev DB; workspace env or gitignored `.env.local` + `.env.example` | `mise.toml` + runnable smoke check; isolated from live client data | Rapid disposable spike or behind a feature flag. No issue dispatch. |
+| `development` | Shared non-prod DB; cloud dev secrets or project secret store | `.github/workflows/ci.yml` running `mise run lint` and `mise run test` + `docs/testing.md` | Team/agent branches; PR review before merging shared trunks. Interactive `work-next-issue` only; no issue dispatch. |
+| `alpha` | Same shared non-prod DB; native cloud secret store (GCP Secret Manager) or company 1Password + `fnox` | Blocking CI + `docs/INDEX.md` & initial `Tier 0` invariants + smoke test | Owner may explicitly delegate bounded, reversible internal releases. Issue dispatch only with owner approval recorded in `AGENTS.md`. |
+| `beta` | Shared non-prod/beta DB permitted; per-client Clerk/OAuth isolation; read-only agent telemetry | `alpha` checks + client scenario Golden Pins (`docs/oracles/`), `@umwelten/evaluation` on AI paths, feedback to Slack triage | Named owner accepts client-visible changes; record pilot acceptance. May opt into [issue dispatch](recipes/issue-dispatch.md). |
+| `production` | **Strict prod DB isolation** (dev/previews never touch prod DB; per-PR DB branch/clone); prod secrets locked in platform | Regression, auth/isolation/migration checks, read-only oracle gate, live `preview/e2e`, and 1-step rollback | Recorded release approval and named recovery owner; apply additive migrations before shifting traffic. May opt into [issue dispatch](recipes/issue-dispatch.md). |
 
 Through `beta`, sharing one non-production database across `development`, `alpha`, and
 `beta` avoids premature multi-stage promotion overhead; no separate staging environment is
 required at any stage.
+
+### What each maturity adds
+
+Levels are cumulative: a repository at *M* needs every row up to *M*. All nine default
+skills install at every level (`install_skill({ skill: "defaults" })`); each row names
+the ones whose work becomes required there. Stack-specific items apply only when the
+repository uses that stack. On-demand skills and recipes are available at any level and
+are never a gap. The [maturity map](handbook/maturity.md) tags every skill, recipe,
+contract, and automation; ask `setup-project` "are we doing the right thing for our
+current maturity level?" to audit a repository against it.
+
+| Maturity | Required from here | Stack-specific, when used | Opt-ins eligible |
+| --- | --- | --- | --- |
+| `prototype` | `maturity-record`, `mise-smoke`, `setup-project`, `artifacts`, `modern-web-guidance` | None | None |
+| `development` | `ci-lint-test`, `testing-record`, `work-next-issue`, [`recipes/ci.md`](recipes/ci.md), [`handbook/access.md`](handbook/access.md) | [`recipes/vercel.md`](recipes/vercel.md), [`recipes/gcp.md`](recipes/gcp.md) | `auto-merge` |
+| `alpha` | `secret-store`, `spec-docs`, `domain-modeling`, `grill-with-docs`, `grilling`, `spec-distill`, `spec-verify` | [`recipes/fnox.md`](recipes/fnox.md), [`handbook/release.md`](handbook/release.md) | None; issue dispatch only with owner approval recorded in AGENTS.md |
+| `beta` | `golden-pins`, `ai-evals`, `client-isolation`, `feedback-triage`, `triage-feedback` | [`recipes/clerk.md`](recipes/clerk.md), [`handbook/sign-in.md`](handbook/sign-in.md) | `issue-dispatch`, [`recipes/issue-dispatch.md`](recipes/issue-dispatch.md) |
+| `production` | `preview-e2e`, `oracle-gate`, `prod-db-isolation`, `rollback`, `release-approval` | None | None new |
 
 ## Stack embodiments and reference guides
 
@@ -331,6 +349,8 @@ your deployment boundary:
   restoration, and tool actions.
 - [Integration cutover and recovery](handbook/release.md): coordinated code, additive schema,
   and identity cutover/rollback state machine.
+- [Maturity map](handbook/maturity.md): every skill, recipe, contract, and automation tagged
+  by maturity tier for the setup-project audit.
 
 ### Implementation evidence (`evidence/`)
 

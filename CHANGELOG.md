@@ -8,6 +8,22 @@ Subscribe via [the RSS feed](https://standards.thefocus.ai/feed.xml) to consume 
 entries in Focus.AI Labs or any feed reader. Formatting, typo, and lint-only commits
 are omitted.
 
+## 2026-12-17 — Categorize every skill and recipe by project maturity
+
+Added a maturity map that tags every skill, recipe, contract, and automation with a
+tier (`default`, `required`, `stack`, `opt-in`, `on-demand`) and the first maturity
+level at which it applies. The handbook's maturity matrix now shows what each level
+adds and places issue dispatch on `beta` and `production` (`alpha` only with recorded
+owner approval); `docs/testing.md` moved to `development` to match `recipes/ci.md`.
+`setup-project` gained a Maturity audit that answers "are we doing the right thing for
+our current maturity level?", `skills.html` badges and filters skills by tier, and
+`list_skills` on the MCP server tags every skill with `{maturity: tier, from level}`.
+
+- [Maturity map](handbook/maturity.md)
+- [Right-sized ceremony: project maturity](handbook.md#right-sized-ceremony-project-maturity)
+- [Find the right skill](skills.html)
+- [Set up a project](skills/setup-project/SKILL.md)
+
 ## 2026-12-17 — Add label-gated issue dispatch to cloud agents
 
 Added an opt-in way to hand `ready` issues to unattended cloud coding agents, adapted

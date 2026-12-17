@@ -117,6 +117,11 @@ test("Astro build emits clean master index, MCP and prompt quickstart, reference
   assert.ok(existsSync(join(OUT, "recipes/gcp.html")));
   assert.ok(existsSync(join(OUT, "recipes/gcp.md")));
   assert.ok(existsSync(join(OUT, "handbook/agent-services.html")));
+  // Maturity map: rendered page, raw Markdown, and the companion table on the index
+  assert.ok(existsSync(join(OUT, "handbook/maturity.html")));
+  assert.equal(readFileSync(join(OUT, "handbook/maturity.md"), "utf8"), readFileSync(join(ROOT, "handbook/maturity.md"), "utf8"));
+  assert.match(indexHtml, /What each maturity adds/);
+  assert.match(indexHtml, /href="[^"]*recipes\/issue-dispatch(\.html)?"/);
   assert.ok(existsSync(join(OUT, "skills.html")));
   assert.ok(existsSync(join(OUT, "changelog.html")));
 
@@ -124,6 +129,14 @@ test("Astro build emits clean master index, MCP and prompt quickstart, reference
   const skillsHtml = readFileSync(join(OUT, "skills.html"), "utf8");
   assert.match(skillsHtml, /Minimum recommended skill set/);
   assert.match(skillsHtml, /triage-feedback/);
+  // Every skill row carries a maturity tier from handbook/maturity.md; none is uncategorized
+  assert.match(skillsHtml, /id="by-maturity"/);
+  assert.match(skillsHtml, /id="skill-tier"/);
+  const skillRows = skillsHtml.split("<article").filter((chunk) => /^[^>]*class="skill-row"/.test(chunk.replace(/data-skill="[^"]*"/, "")));
+  const rowTiers = skillRows.map((chunk) => (chunk.match(/data-tier="([a-z-]+)"/) ?? [])[1]);
+  assert.ok(rowTiers.every(Boolean), "every skill row has data-tier");
+  assert.ok(rowTiers.length >= 100, "skill rows rendered with tiers: " + rowTiers.length);
+  assert.ok(!rowTiers.includes("uncategorized"), "no uncategorized skills");
   assert.match(skillsHtml, /https:\/\/github\.com\/The-Focus-AI\/artifacts\.thefocus\.ai\/tree\/8f52dcd/);
   assert.match(skillsHtml, /https:\/\/github\.com\/mattpocock\/skills\/tree\/a496f55/);
   assert.match(skillsHtml, /https:\/\/github\.com\/cursor\/plugins\/tree\/4dd1d05/);

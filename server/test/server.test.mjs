@@ -328,13 +328,18 @@ test("hosts without the Skills extension list and read skills through fallback t
     assert.match(client.getInstructions()?.split("\n")[0] ?? "", /^TheFocus\.AI engineering skills .*call list_skills, then read_skill/);
 
     const list = await call("list_skills", {});
-    assert.match(list.text, /^- setup-project \[default\]: /m);
-    assert.match(list.text, /^- focus-ai-brand: /m);
+    assert.match(list.text, /^- setup-project \[default\] \{maturity: default, from prototype\}: /m);
+    assert.match(list.text, /^- triage-feedback \{maturity: required, from beta\}: /m);
+    assert.match(list.text, /^- focus-ai-brand \{maturity: on-demand, from any\}: /m);
+    assert.match(list.text, /read_standard\(\{ path: "handbook\/maturity\.md" \}\)/);
+    // Every owned skill line carries a maturity tag from handbook/maturity.md.
+    const skillLines = list.text.split("\n").filter((l) => l.startsWith("- "));
+    assert.ok(skillLines.length > 0 && skillLines.every((l) => /^- [a-z0-9-]+( \[default\])? \{maturity: [a-z-]+, from [a-z]+\}: /.test(l)));
     assert.match(
       list.text,
       /Default set for a project: artifacts, domain-modeling, grill-with-docs, grilling, modern-web-guidance, setup-project, spec-distill, spec-verify, work-next-issue\./,
     );
-    assert.match(list.text, /^- focus-ai-brand: .*\(\d+ files\)$/m);
+    assert.match(list.text, /^- focus-ai-brand \{maturity: on-demand, from any\}: .*\(\d+ files\)$/m);
 
     const skillMd = await call("read_skill", { skill: "setup-project" });
     assert.ok(skillMd.text.includes(await readFile(`${skillsDir}/setup-project/SKILL.md`, "utf8")));
@@ -398,7 +403,7 @@ test("read_standard serves the repository files skills reference, and nothing el
   };
   try {
     // Pages, scripts, templates, and root files; the read must be the file at this commit.
-    for (const path of ["handbook.md", "scripts/sync-secrets.mjs", "templates/access-map.example.md", "./skills-lock.json"]) {
+    for (const path of ["handbook.md", "handbook/maturity.md", "scripts/sync-secrets.mjs", "templates/access-map.example.md", "./skills-lock.json"]) {
       const file = await read(path);
       assert.ok(!file.isError, path);
       assert.ok(file.text.includes(await readFile(`${repoDir}/${path}`, "utf8")), path);
@@ -426,7 +431,7 @@ test("read_standard serves the repository files skills reference, and nothing el
   }
 
   const rows = (await store.usage()).slice(before).filter((u) => u.method === "tools/call:read_standard");
-  assert.equal(rows.length, 12);
+  assert.equal(rows.length, 13);
   assert.equal(rows[0].uri, "standards:handbook.md");
   assert.ok(rows.every((u) => !u.skill_load));
 });
